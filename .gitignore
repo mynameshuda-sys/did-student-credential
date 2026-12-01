@@ -1,0 +1,18 @@
+# Secrets
+.env
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+backend/instance/
+*.db
+
+# Node / Hardhat
+node_modules/
+artifacts/
+cache/
+deployments/
+
+# Source brief kept locally only (text copy is PROJECT_GUIDE.md)
+Decentralized_Digital_Identity_Complete_Build_Guide.docx

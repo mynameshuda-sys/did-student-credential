@@ -1,0 +1,1 @@
+# Backend Python dependencies. Added in Phase 3 after checking current versions.
