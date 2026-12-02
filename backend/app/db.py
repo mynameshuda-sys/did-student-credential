@@ -27,7 +27,8 @@ CREATE TABLE IF NOT EXISTS issued_index (
   issued_at       INTEGER NOT NULL,
   status          TEXT NOT NULL DEFAULT 'Active',
   revoke_tx_hash  TEXT,
-  revoked_at      INTEGER
+  revoked_at      INTEGER,
+  demo_session    TEXT
 );
 CREATE TABLE IF NOT EXISTS verifier_requests (
   id               TEXT PRIMARY KEY,
@@ -59,6 +60,10 @@ def init_db(path: str) -> None:
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     with connect(path) as conn:
         conn.executescript(SCHEMA)
+        # Databases created before the public demo mode lack this column.
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(issued_index)")}
+        if "demo_session" not in columns:
+            conn.execute("ALTER TABLE issued_index ADD COLUMN demo_session TEXT")
 
 
 def get_db() -> sqlite3.Connection:

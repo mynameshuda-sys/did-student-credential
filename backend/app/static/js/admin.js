@@ -18,7 +18,7 @@
 
   async function refresh() {
     rows.replaceChildren();
-    if (!token()) {
+    if (!token() && !App.isPublic()) {
       empty.textContent = "Enter the admin API token above to load the issuer list.";
       return;
     }
@@ -68,5 +68,5 @@
 
   document.getElementById("refresh").addEventListener("click", refresh);
   document.getElementById("token").addEventListener("change", refresh);
-  refresh();
+  App.ready.then(refresh);
 })();

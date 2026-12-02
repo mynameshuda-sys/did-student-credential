@@ -43,6 +43,10 @@ This file records the project's technical decisions and the reason for each.
 | 2026-12-02 | Backend writes its log to `LOG_FILE` (default `backend/instance/app.log`, git-ignored folder) | `scripts/pii-scan.ts` must scan the backend log. Tests disable it with `LOG_FILE=""`. |
 | 2026-12-02 | `getIssuer` and the Activity page show organisation names from `IssuerRegistered` events | See Phase 2 choice 1. |
 
+| 2026-12-02 | Hosted demo uses fresh random keys generated at start-up (funded with `hardhat_setBalance` on the private chain), never Hardhat's public test keys | Keeps rule 4 in spirit; nothing to leak, and every restart is a clean demo. |
+| 2026-12-02 | Public demo mode: admin writes disabled; issuer actions open but scoped to a per-browser `X-Demo-Session` id (stored hashed); per-IP rate limits; public-data banner | Visitors can try every step without breaking the shared demo or seeing other visitors' credentials. Tested in `test_public_demo.py`. |
+| 2026-12-02 | `waitress` 3.0.2 added as the production WSGI server | Pure Python, runs on Windows and Linux, so the exact entry point could be tested locally. |
+
 ## Bugs found and fixed while testing (Phase 7)
 
 No test was weakened to make it pass.

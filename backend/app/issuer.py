@@ -11,7 +11,7 @@ from flask import Blueprint, current_app, jsonify
 from . import credentials as vc
 from . import db
 from .chain import ChainUnavailable, ContractRevert
-from .common import BadJson, clean_str, json_error, read_json_object, require_token
+from .common import BadJson, clean_str, demo_session_hash, json_error, rate_limit, read_json_object, require_token
 
 bp = Blueprint("issuer", __name__, url_prefix="/api/issuer")
 
@@ -23,6 +23,10 @@ CLAIM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O/1/I to avoid typos
 
 def _chain():
     return current_app.extensions["chain"]
+
+
+def _session() -> str | None:
+    return demo_session_hash() if current_app.config.get("PUBLIC_DEMO") else None
 
 
 def new_claim_code() -> str:
@@ -67,7 +71,8 @@ def _validate_issue(body: dict) -> tuple[dict | None, str | None]:
 
 
 @bp.post("/credentials")
-@require_token("ISSUER_API_TOKEN", "X-Issuer-Token")
+@require_token("ISSUER_API_TOKEN", "X-Issuer-Token", public="session")
+@rate_limit("issue", 10, 600)
 def issue_credential():
     try:
         body = read_json_object()
@@ -113,8 +118,8 @@ def issue_credential():
     created = db.now()
     conn = db.get_db()
     conn.execute(
-        "INSERT INTO issued_index (credential_hash, label, holder_did, tx_hash, issued_at) VALUES (?, ?, ?, ?, ?)",
-        (h, fields["label"], fields["holder_did"], tx_hash, created),
+        "INSERT INTO issued_index (credential_hash, label, holder_did, tx_hash, issued_at, demo_session) VALUES (?, ?, ?, ?, ?, ?)",
+        (h, fields["label"], fields["holder_did"], tx_hash, created, _session()),
     )
     conn.execute(
         "INSERT INTO offers (claim_code_hash, credential_json, credential_hash, created_at, expires_at) VALUES (?, ?, ?, ?, ?)",
@@ -131,21 +136,32 @@ def issue_credential():
 
 
 @bp.get("/credentials")
-@require_token("ISSUER_API_TOKEN", "X-Issuer-Token")
+@require_token("ISSUER_API_TOKEN", "X-Issuer-Token", public="session")
 def list_credentials():
-    rows = db.get_db().execute(
-        "SELECT credential_hash, label, holder_did, tx_hash, issued_at, status, revoke_tx_hash, revoked_at "
-        "FROM issued_index ORDER BY issued_at DESC"
-    ).fetchall()
+    cols = "credential_hash, label, holder_did, tx_hash, issued_at, status, revoke_tx_hash, revoked_at"
+    if current_app.config.get("PUBLIC_DEMO"):
+        # Public demo: each browser sees only the credentials it issued itself.
+        rows = db.get_db().execute(
+            f"SELECT {cols} FROM issued_index WHERE demo_session = ? ORDER BY issued_at DESC", (_session(),)
+        ).fetchall()
+    else:
+        rows = db.get_db().execute(f"SELECT {cols} FROM issued_index ORDER BY issued_at DESC").fetchall()
     return jsonify({"credentials": [dict(r) for r in rows]})
 
 
 @bp.post("/credentials/<credential_hash>/revoke")
-@require_token("ISSUER_API_TOKEN", "X-Issuer-Token")
+@require_token("ISSUER_API_TOKEN", "X-Issuer-Token", public="session")
+@rate_limit("revoke", 20, 600)
 def revoke_credential(credential_hash: str):
     if not vc.HASH_RE.match(credential_hash):
         return json_error("INVALID_INPUT", "credential hash must be 0x + 64 hex characters.", 400)
     h = credential_hash.lower()
+    if current_app.config.get("PUBLIC_DEMO"):
+        owned = db.get_db().execute(
+            "SELECT 1 FROM issued_index WHERE credential_hash = ? AND demo_session = ?", (h, _session())
+        ).fetchone()
+        if owned is None:
+            return json_error("NOT_YOUR_CREDENTIAL", "In the public demo you can only revoke credentials issued from this browser.", 403)
     try:
         tx_hash = _chain().send(current_app.config["ISSUER_PRIVATE_KEY"], "revokeCredential", bytes.fromhex(h[2:]))
     except ContractRevert as exc:

@@ -18,7 +18,8 @@
       <a href="{{ url_for('activity_page') }}">Activity</a>
     </nav>
   </header>
-  <div class="demo-note">Prototype on a local test chain. All people and data are synthetic.</div>
+  <div class="demo-note private-only">Prototype on a local test chain. All people and data are synthetic.</div>
+  <div class="public-banner public-only" role="note"><strong>Public demo.</strong> Runs on a private test blockchain inside this server, which resets when the server restarts. Use made-up data only. Never enter real names or student numbers.</div>
   <main>
     {% block content %}{% endblock %}
   </main>

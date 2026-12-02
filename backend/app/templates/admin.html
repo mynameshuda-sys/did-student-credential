@@ -4,11 +4,12 @@
 {% block content %}
 <h1>Admin — trusted issuers</h1>
 <p class="lead">The contract owner decides which organisations are trusted to issue credentials.</p>
-<section class="panel">
+<section class="panel public-only"><p><strong>Public demo:</strong> registering and deactivating issuers is turned off so visitors cannot break the shared demo. Demo University is already registered as a trusted issuer.</p></section>
+<section class="panel private-only">
   <label for="token">Admin API token <span class="hint">(from backend/.env, ADMIN_API_TOKEN; kept only in this browser tab)</span></label>
   <input id="token" type="password" autocomplete="off" placeholder="paste ADMIN_API_TOKEN">
 </section>
-<section class="panel">
+<section class="panel private-only">
   <h2>Register an issuer</h2>
   <form id="register-form">
     <label for="issuer-address">Issuer address</label>

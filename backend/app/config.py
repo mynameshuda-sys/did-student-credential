@@ -40,6 +40,9 @@ def load_config(overrides: dict | None = None) -> dict:
     cfg["CHAIN_TIMEOUT_SECONDS"] = float(os.environ.get("CHAIN_TIMEOUT_SECONDS", "5"))
     # Application log file (scanned by scripts/pii-scan.ts). Empty string disables it.
     cfg["LOG_FILE"] = os.environ.get("LOG_FILE", "backend/instance/app.log")
+    # Public demo mode (hosted demo): no tokens for issuing, admin writes disabled,
+    # per-browser isolation of issued credentials, rate limits. Off by default.
+    cfg["PUBLIC_DEMO"] = os.environ.get("PUBLIC_DEMO", "").strip().lower() in ("1", "true", "yes")
     if overrides:
         cfg.update(overrides)
 

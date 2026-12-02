@@ -9,6 +9,7 @@
 
   let wallet;
   let pendingRequest = null;
+  let serverIssuer = null; // this server's issuer address, to spot credentials from an earlier run
 
   // ----- identity ----------------------------------------------------------
   function loadWallet() {
@@ -54,6 +55,10 @@
       }
       card.appendChild(dl);
       if (!mine) card.appendChild(App.el("p", { cls: "badge bad", text: "issued to a different DID" }));
+      const issuerAddress = String(c.issuer || "").split(":").pop().toLowerCase();
+      if (serverIssuer && issuerAddress !== serverIssuer) {
+        card.appendChild(App.el("p", { cls: "badge bad", text: "from an earlier demo run (the server has restarted); claim a new credential" }));
+      }
       const details = App.el("pre", { cls: "json", text: JSON.stringify(c, null, 2) });
       details.hidden = true;
       const toggle = App.el("button", { cls: "small secondary", text: "Details", attrs: { type: "button" } });
@@ -213,4 +218,10 @@
   loadWallet();
   document.getElementById("my-did").textContent = myDid();
   renderCreds();
+  App.ready.then((info) => {
+    if (info.issuer_address) {
+      serverIssuer = info.issuer_address.toLowerCase();
+      renderCreds();
+    }
+  });
 })();

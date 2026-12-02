@@ -11,8 +11,27 @@ const App = (() => {
     return node;
   }
 
+  // Random per-browser id. Only used by the hosted public demo, so each visitor sees and
+  // revokes only the credentials issued from their own browser. It is not a secret.
+  function demoSession() {
+    try {
+      let id = localStorage.getItem("didwallet.demoSession");
+      if (!id) {
+        const bytes = new Uint8Array(18);
+        crypto.getRandomValues(bytes);
+        id = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+        localStorage.setItem("didwallet.demoSession", id);
+      }
+      return id;
+    } catch (e) {
+      return "";
+    }
+  }
+
   async function api(path, { method = "GET", body, token, tokenHeader } = {}) {
     const headers = { Accept: "application/json" };
+    const session = demoSession();
+    if (session) headers["X-Demo-Session"] = session;
     if (body !== undefined) headers["Content-Type"] = "application/json";
     if (token) headers[tokenHeader] = token;
     let resp;
@@ -87,5 +106,13 @@ const App = (() => {
     }
   }
 
-  return { el, api, showResult, showError, renderChecks, tokenInput, short, fmtTime, busy };
+  // Server info (chain, issuer address, public-demo flag), fetched once per page.
+  const ready = api("/api/health").then(({ ok, data }) => {
+    const info = ok ? data : {};
+    if (info.public_demo) document.body.classList.add("public-demo");
+    return info;
+  });
+  const isPublic = () => document.body.classList.contains("public-demo");
+
+  return { el, api, showResult, showError, renderChecks, tokenInput, short, fmtTime, busy, ready, isPublic };
 })();

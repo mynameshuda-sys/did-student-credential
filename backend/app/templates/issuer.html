@@ -4,7 +4,8 @@
 {% block content %}
 <h1>Issuer — Demo University</h1>
 <p class="lead">Create a signed student credential for a student's wallet DID. Only its hash goes on-chain.</p>
-<section class="panel">
+<section class="panel public-only"><p><strong>Public demo:</strong> no token needed. You see, and can revoke, only the credentials issued from this browser.</p></section>
+<section class="panel private-only">
   <label for="token">Issuer API token <span class="hint">(from backend/.env, ISSUER_API_TOKEN; kept only in this browser tab)</span></label>
   <input id="token" type="password" autocomplete="off" placeholder="paste ISSUER_API_TOKEN">
 </section>

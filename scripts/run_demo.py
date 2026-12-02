@@ -21,13 +21,15 @@ import requests
 from dotenv import dotenv_values
 
 REPO = Path(__file__).resolve().parent.parent
-BASE = "http://127.0.0.1:5000"
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--slow-mo", type=int, default=500, help="milliseconds between browser actions (for a watchable video)")
+    ap.add_argument("--base", default="http://127.0.0.1:5000", help="app URL, e.g. your public demo link")
+    ap.add_argument("--out", default="docs/evidence/live-demo", help="folder for screenshots and video")
     args = ap.parse_args()
+    BASE = args.base.rstrip("/")
 
     try:
         health = requests.get(BASE + "/api/health", timeout=5).json()
@@ -38,19 +40,21 @@ def main() -> int:
         print("The app is up but the chain is not:", health.get("message"))
         return 1
 
-    env = dotenv_values(REPO / "backend" / ".env")
-    out_dir = REPO / "docs" / "evidence" / "live-demo"
+    public = bool(health.get("public_demo"))
+    env = {} if public else dotenv_values(REPO / "backend" / ".env")
+    out_dir = REPO / args.out
     cfg = {
         "base": BASE,
-        "adminToken": env["ADMIN_API_TOKEN"],
-        "issuerToken": env["ISSUER_API_TOKEN"],
+        "adminToken": env.get("ADMIN_API_TOKEN", ""),
+        "issuerToken": env.get("ISSUER_API_TOKEN", ""),
         "issuerAddress": health["issuer_address"],
         "shotsDir": str(out_dir),
         "videoDir": str(out_dir / "video"),
         "slowMo": args.slow_mo,
         "seeded": True,
+        "publicDemo": public,
     }
-    print(f"Demo against {BASE} (chain {health['chain_id']}, contract {health['contract']}, block {health['block']})")
+    print(f"Demo against {BASE} ({'PUBLIC DEMO mode' if public else 'local mode'}, chain {health['chain_id']}, contract {health['contract']}, block {health['block']})")
     proc = subprocess.run(["node", str(REPO / "backend" / "tests" / "e2e_flow.mjs"), json.dumps(cfg)],
                           cwd=REPO, capture_output=True, text=True, timeout=600, shell=sys.platform == "win32")
     lines = [ln for ln in proc.stdout.splitlines() if ln.startswith("{")]
@@ -61,7 +65,7 @@ def main() -> int:
     for s in result["steps"]:
         print(f"  ok  {s['name']}  ({s['ms']} ms)")
     if result["ok"]:
-        print(f"\nDEMO PASSED: {len(result['steps'])} steps. Screenshots and video in docs/evidence/live-demo/")
+        print(f"\nDEMO PASSED: {len(result['steps'])} steps. Screenshots and video in {args.out}/")
         return 0
     print("\nDEMO FAILED:", result.get("error"))
     return 1

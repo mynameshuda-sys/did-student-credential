@@ -31,6 +31,10 @@ code, .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; f
 .topbar nav { display: flex; gap: 18px; flex-wrap: wrap; }
 .topbar nav a { opacity: 0.85; }
 .topbar nav a:hover { opacity: 1; text-decoration: underline; }
+.public-only { display: none; }
+body.public-demo .public-only { display: block; }
+body.public-demo .private-only { display: none; }
+.public-banner { background: var(--warn-bg); border-bottom: 1px solid var(--warn-line); text-align: center; font-size: 0.85rem; padding: 6px 12px; }
 .demo-note { background: #e9edf7; color: var(--muted); text-align: center; font-size: 0.8rem; padding: 4px; }
 
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; margin: 16px 0; }

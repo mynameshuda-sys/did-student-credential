@@ -6,13 +6,14 @@ import json
 from flask import Blueprint, jsonify
 
 from . import db
-from .common import BadJson, json_error, read_json_object
+from .common import BadJson, json_error, rate_limit, read_json_object
 from .issuer import claim_code_hash
 
 bp = Blueprint("wallet", __name__, url_prefix="/api/wallet")
 
 
 @bp.post("/claim")
+@rate_limit("claim", 30, 600)
 def claim():
     try:
         body = read_json_object()

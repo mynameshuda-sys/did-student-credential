@@ -19,7 +19,7 @@ def _chain():
 
 
 @bp.get("/issuers")
-@require_token("ADMIN_API_TOKEN", "X-Admin-Token")
+@require_token("ADMIN_API_TOKEN", "X-Admin-Token", public="open")
 def list_issuers():
     try:
         events = _chain().events()

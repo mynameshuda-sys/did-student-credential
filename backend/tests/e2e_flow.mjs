@@ -61,14 +61,17 @@ try {
   await step("home shows the chain is connected", async () => {
     await page.goto(cfg.base + "/");
     await seeText(page, "#health", "connected");
+    if (cfg.publicDemo) await seeText(page, ".public-banner", "Public demo");
     await shot("00-home-status.png");
   });
 
   await step(cfg.seeded ? "admin sees Demo University already trusted (seeded by dev-up)" : "admin registers Demo University (owner-only)", async () => {
     await page.goto(cfg.base + "/admin");
-    await page.fill("#token", cfg.adminToken);
-    await page.waitForFunction((a) => document.querySelector("#issuer-address").value === a, cfg.issuerAddress, { timeout: T });
-    if (cfg.seeded) {
+    if (!cfg.publicDemo) await page.fill("#token", cfg.adminToken);
+    if (!cfg.publicDemo) await page.waitForFunction((a) => document.querySelector("#issuer-address").value === a, cfg.issuerAddress, { timeout: T });
+    if (cfg.publicDemo) {
+      await seeText(page, "main", "registering and deactivating issuers is turned off");
+    } else if (cfg.seeded) {
       await page.click("#refresh");
     } else {
       await page.click("#register-btn");
@@ -92,7 +95,7 @@ try {
   let claimCode;
   await step("issuer signs + anchors a credential and shows a claim code", async () => {
     await page.goto(cfg.base + "/issuer");
-    await page.fill("#token", cfg.issuerToken);
+    if (!cfg.publicDemo) await page.fill("#token", cfg.issuerToken);
     await page.fill("#holder-did", did);
     await page.click("#issue-btn");
     await seeText(page, "#issue-result", "Credential signed and anchored");

@@ -48,6 +48,18 @@ To watch the whole demo play itself in Chrome against the running stack (it save
 - `.\scripts\check-env.ps1` checks Node, Python, packages, the chain and chain ID, and prints PASS/FAIL with hints.
 - `backend\.env` holds Hardhat's **publicly known** local test keys. Never use them on a real network, and never commit the file (it is git-ignored).
 
+## Public demo link (hosted)
+
+The app can be deployed as a public demo that anyone can try from a link. A free Render web service runs a Docker container with a **private** test chain and the app in public demo mode: no tokens, admin changes off, each visitor sees only their own credentials, rate limits, and a fresh demo after every restart. Step-by-step guide: [docs/deploy.md](docs/deploy.md). Files: `Dockerfile`, `render.yaml`, `scripts/serve_public.py`.
+
+Try public mode on your own PC (kept on 127.0.0.1, chain on port 8547 so it doesn't clash with `dev-up`):
+
+```powershell
+$env:HOST = '127.0.0.1'; $env:CHAIN_PORT = '8547'; .\.venv\Scripts\python.exe scripts\serve_public.py
+```
+
+Then open http://127.0.0.1:10000.
+
 ## Running the tests
 
 ```powershell

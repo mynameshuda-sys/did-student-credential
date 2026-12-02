@@ -55,6 +55,12 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.logger.setLevel(logging.INFO)
     _attach_log_file(cfg.get("LOG_FILE"))
 
+    if cfg.get("PUBLIC_DEMO"):
+        # Hosted behind one HTTPS proxy: trust its X-Forwarded-For / -Proto (for rate limits).
+        from werkzeug.middleware.proxy_fix import ProxyFix
+
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
+
     db.init_db(cfg["DATABASE_PATH"])
     app.teardown_appcontext(db.close_db)
 
@@ -108,6 +114,7 @@ def create_app(test_config: dict | None = None) -> Flask:
             "admin_address": app.config["ADMIN_ADDRESS"],
             "issuer_address": app.config["ISSUER_ADDRESS"],
             "issuer_name": app.config["ISSUER_NAME"],
+            "public_demo": bool(app.config.get("PUBLIC_DEMO")),
         })
         return jsonify(info)
 

@@ -15,7 +15,7 @@ from flask import Blueprint, current_app, jsonify, request
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from . import db
-from .common import BadJson, clean_str, json_error, read_json_object
+from .common import BadJson, clean_str, json_error, rate_limit, read_json_object
 from .verification import MESSAGES, REQUESTABLE_CLAIMS, check_credential_only, verify_presentation
 
 bp = Blueprint("verifier", __name__, url_prefix="/api/verifier")
@@ -87,6 +87,7 @@ def _request_status(row) -> str:
 
 
 @bp.post("/requests")
+@rate_limit("request", 60, 600)
 def create_request():
     try:
         body = read_json_object()
@@ -145,6 +146,7 @@ def get_result(request_id: str):
 
 
 @bp.post("/presentations")
+@rate_limit("present", 60, 600)
 def present():
     raw = _raw_body()
     try:
@@ -172,6 +174,7 @@ def store_known(request_id: str) -> bool:
 
 
 @bp.post("/check-credential")
+@rate_limit("check", 60, 600)
 def check_credential():
     raw = _raw_body()
     try:
