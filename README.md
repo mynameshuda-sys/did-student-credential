@@ -37,6 +37,12 @@ py -3 -m venv .venv
 
 Then open **http://127.0.0.1:5000**. The Admin and Issuer pages ask for `ADMIN_API_TOKEN` / `ISSUER_API_TOKEN`; open `backend\.env` yourself to copy them. Follow `docs/demo-script.md` for the 5-minute demo.
 
+To watch the whole demo play itself in Chrome against the running stack (it saves screenshots and a video to `docs\evidence\live-demo\`):
+
+```powershell
+.\.venv\Scripts\python.exe scripts\run_demo.py --slow-mo 600
+```
+
 - Restarting the chain wipes it. Just run `.\scripts\dev-up.ps1` again.
 - "running scripts is disabled": run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` and reopen PowerShell.
 - `.\scripts\check-env.ps1` checks Node, Python, packages, the chain and chain ID, and prints PASS/FAIL with hints.

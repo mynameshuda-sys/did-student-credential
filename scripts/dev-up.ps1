@@ -54,6 +54,14 @@ if (Test-Path $depFile) {
 if ($needDeploy) {
     npx hardhat run scripts/deploy.ts --network localhost
     if ($LASTEXITCODE -ne 0) { throw 'Deployment failed' }
+    # A fresh contract means the old app database (offers, issued index, requests) refers to a
+    # chain that no longer exists. Keep it, renamed, instead of mixing old and new data.
+    $db = Join-Path $root 'backend\instance\app.db'
+    if (Test-Path $db) {
+        $old = Join-Path $root ('backend\instance\app-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.db.old')
+        Move-Item $db $old
+        Write-Host "    previous app database kept as $(Split-Path -Leaf $old)"
+    }
 }
 
 Step 'Seeding Demo University as a trusted issuer'

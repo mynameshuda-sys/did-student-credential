@@ -64,12 +64,16 @@ try {
     await shot("00-home-status.png");
   });
 
-  await step("admin registers Demo University (owner-only)", async () => {
+  await step(cfg.seeded ? "admin sees Demo University already trusted (seeded by dev-up)" : "admin registers Demo University (owner-only)", async () => {
     await page.goto(cfg.base + "/admin");
     await page.fill("#token", cfg.adminToken);
     await page.waitForFunction((a) => document.querySelector("#issuer-address").value === a, cfg.issuerAddress, { timeout: T });
-    await page.click("#register-btn");
-    await seeText(page, "#register-result", "Issuer registered on-chain");
+    if (cfg.seeded) {
+      await page.click("#refresh");
+    } else {
+      await page.click("#register-btn");
+      await seeText(page, "#register-result", "Issuer registered on-chain");
+    }
     await seeText(page, "#issuer-rows", "Demo University");
     await seeText(page, "#issuer-rows", "trusted");
     await shot("01-admin-issuer-registered.png");
