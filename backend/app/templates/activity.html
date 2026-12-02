@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Activity{% endblock %}
+{% block page %}activity{% endblock %}
+{% block content %}
+<h1>On-chain activity</h1>
+<p class="lead">Everything the blockchain knows about this system. Only addresses, credential hashes, transaction hashes and organisation names appear here — no personal data.</p>
+<section class="panel">
+  <div class="row"><h2>Registry events</h2><button type="button" id="refresh" class="secondary">Refresh</button></div>
+  <table class="data"><thead><tr><th>Block</th><th>Event</th><th>Issuer</th><th>Credential hash / name</th><th>Transaction</th></tr></thead>
+  <tbody id="event-rows"></tbody></table>
+  <p class="hint" id="events-empty"></p>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/activity.js') }}"></script>{% endblock %}

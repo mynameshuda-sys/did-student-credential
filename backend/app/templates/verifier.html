@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Verifier{% endblock %}
+{% block page %}verifier{% endblock %}
+{% block content %}
+<h1>Verifier — Demo Library</h1>
+<p class="lead">Ask a student to prove what the library needs, then decide access. Access is granted only if every check passes.</p>
+<section class="panel">
+  <h2>1. Create a verification request</h2>
+  <form id="request-form">
+    <label for="verifier-name">Verifier name</label>
+    <input id="verifier-name" required maxlength="60" value="Demo Library">
+    <label>Claims to request <span class="hint">(ask only for what this access decision needs)</span></label>
+    <div id="claim-boxes" class="row">
+      <label class="hint"><input type="checkbox" value="enrollmentStatus" checked> Enrolment status</label>
+      <label class="hint"><input type="checkbox" value="institution" checked> Institution</label>
+      <label class="hint"><input type="checkbox" value="studentId"> Student ID</label>
+      <label class="hint"><input type="checkbox" value="programme"> Programme</label>
+    </div>
+    <button type="submit" id="create-request-btn">Create request</button>
+  </form>
+  <div id="request-out" class="result info" hidden>
+    <strong>Give this request ID to the student (valid for 5 minutes, one use):</strong>
+    <div class="row"><span id="request-id" class="request-box"></span><button type="button" id="copy-request" class="secondary">Copy</button></div>
+    <p class="hint" id="request-status">Waiting for the student to present…</p>
+  </div>
+</section>
+<section class="panel">
+  <h2>2. Access decision</h2>
+  <div id="decision" class="result" hidden></div>
+  <p class="hint" id="decision-empty">No presentation received yet.</p>
+</section>
+<section class="panel">
+  <h2>Credential check only <span class="badge">not an access decision</span></h2>
+  <div class="banner info">Credential check only — access needs a full presentation. This box checks a pasted credential's format, dates, signature, issuer and on-chain status, but it cannot prove who is presenting it.</div>
+  <label for="paste">Paste a credential (JSON)</label>
+  <textarea id="paste" spellcheck="false" placeholder='{"@context": [...], ...}'></textarea>
+  <button type="button" id="check-btn" class="secondary">Check credential</button>
+  <div id="check-out" class="result" hidden></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/verifier.js') }}"></script>{% endblock %}

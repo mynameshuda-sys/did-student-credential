@@ -44,11 +44,13 @@ def create_app(test_config: dict | None = None) -> Flask:
         cfg["RPC_URL"], cfg["CHAIN_ID"], cfg["DEPLOYMENT_FILE"], cfg["ABI_FILE"], cfg["CHAIN_TIMEOUT_SECONDS"]
     )
 
+    from .activity import bp as activity_bp
     from .admin import bp as admin_bp
     from .issuer import bp as issuer_bp
+    from .verifier import bp as verifier_bp
     from .wallet import bp as wallet_bp
 
-    for bp in (admin_bp, issuer_bp, wallet_bp):
+    for bp in (admin_bp, issuer_bp, wallet_bp, verifier_bp, activity_bp):
         app.register_blueprint(bp)
 
     @app.after_request
