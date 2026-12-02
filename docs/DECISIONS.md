@@ -61,6 +61,8 @@ No test was weakened to make it pass.
 
 | 6 | Project owner, using the Admin page | Pasting the admin token into the "Issuer address" box gave only a generic "must be an Ethereum address" error, and the page did not say that Demo University was already registered (so the step was unnecessary). | The Admin page now says "Nothing to do here" when Demo University is already trusted, offers a "Use Demo University's address" button, and recognises a token pasted into the address box with a specific message. Checked in Chrome. |
 
+| 7 | Making the report screenshots | When `dev-up.ps1 -NoFlask` redeployed the contract, it moved `app.db` aside while Flask was still running; Flask then opened an empty database with no tables and every issue request failed with INTERNAL_ERROR (failing closed, but unusable). | `db.get_db()` recreates the tables when the database file is missing. Regression test `test_database_file_moved_away_while_running_is_recreated`. |
+
 ## Observations (not changed)
 
 - In the `CHECK` audit entry for a credential whose signature fails, no hash prefix is stored, because the hash is only recorded after the signature check passes.

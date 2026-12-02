@@ -174,6 +174,14 @@ def test_issued_credential_is_anchored_active_on_chain(client, chain_env):
     assert status[1] == Account.from_key(chain_env.issuer_key).address
 
 
+def test_database_file_moved_away_while_running_is_recreated(client, app):
+    """dev-up.ps1 renames app.db when it redeploys; a running app must keep working."""
+    import os
+    issue_via_api(client, Holder().did)
+    os.replace(app.config["DATABASE_PATH"], app.config["DATABASE_PATH"] + ".old")
+    issue_via_api(client, Holder().did)  # asserts HTTP 200 inside
+
+
 # ----- tokens -------------------------------------------------------------------------
 
 @pytest.mark.parametrize("method,path", [

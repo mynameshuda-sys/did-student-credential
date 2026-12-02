@@ -1,5 +1,7 @@
 # Final report drafts
 
+**Submission files (Word):** `Phase-02-Project-Development.docx` (Phase 02 deliverable, 6 pages) and `Phase-03-Final-Report.docx` (Phase 03 final report: title page + 9 pages + references). Fill in the bracketed title-page fields and the group names before submitting. Figures used in both are in `img/`.
+
 
 1. [Introduction and problem statement](01-introduction-and-problem-statement.md)
 2. [Objectives and scope](02-objectives-and-scope.md)

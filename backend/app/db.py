@@ -68,7 +68,12 @@ def init_db(path: str) -> None:
 
 def get_db() -> sqlite3.Connection:
     if "db" not in g:
-        g.db = connect(current_app.config["DATABASE_PATH"])
+        path = current_app.config["DATABASE_PATH"]
+        if not Path(path).exists():
+            # The file was moved away while the app was running (dev-up.ps1 sets the old
+            # database aside when it redeploys the contract). Recreate the tables.
+            init_db(path)
+        g.db = connect(path)
     return g.db
 
 

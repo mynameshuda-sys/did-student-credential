@@ -1,200 +1,141 @@
 # Phase 02: Project Development
 
-**Project:** Decentralized Digital Identity Management and Theft Prevention: a university student-credential prototype
-**Deliverable type:** working prototype, with system design, sample transaction flow, tests and evaluation
+**Decentralized Digital Identity Management and Theft Prevention**
+Deliverable: working prototype with system design | Group: [group members]
 
-All data in this project is synthetic. Every number below comes from `docs/test-report.md` (generated from real test output on 2026-12-02) or from a real run captured in `docs/sample-transaction-flow.md`.
-
-## Requirement checklist
-
-| # | Phase 02 requirement | Where it is answered | Status |
-| --- | --- | --- | --- |
-| 1 | System architecture diagram (components and participants) | §1 below; full version in `docs/architecture.md` (a), (b) | ✅ |
-| 2 | Workflow diagram (how records and transactions move) | §2 below; sequence diagram with failure branches in `docs/architecture.md` (c) | ✅ |
-| 3 | Network participants, permissions, type of blockchain | §3 below; full analysis in `docs/blockchain-design.md` §1–3 | ✅ |
-| 4 | What data is on-chain and off-chain | §4 below; `docs/architecture.md` (d), `docs/contract-notes.md` | ✅ |
-| 5 | Transaction validation / consensus and smart-contract functionality | §5 below; `docs/blockchain-design.md` §4, `docs/contract-notes.md` | ✅ |
-| 6 | Prototype, simulation or sample transaction flow | §6 below; working app (`README.md`), real trace in `docs/sample-transaction-flow.md`, demo video | ✅ |
-| 7 | Test cases, sample inputs/outputs, screenshots or evaluation plan | §7 below; `docs/test-report.md`, `docs/evidence/` | ✅ |
-| 8 | Comparison with the existing process or a conventional database, benefits and limitations | §8 below; `docs/comparison.md`, `docs/security-and-limitations.md` | ✅ |
-
----
+**Proposed solution in one paragraph.** A university issues a digitally signed student credential. The student keeps it in a wallet that only the student controls and decides when to show it. A service such as a library verifies it before granting access. A blockchain smart contract stores only the list of trusted universities and whether each credential is active or revoked; it never stores personal data. All data used in the prototype is synthetic.
 
 ## 1. System architecture
 
-A student ID the student controls. **Demo University** (issuer) signs a credential, the **student wallet** (holder) keeps it and decides when to share it, and **Demo Library** (verifier) checks it. A **smart contract** on a blockchain keeps only the list of trusted issuers and the active/revoked status of each credential's hash.
+![System architecture](report/img/fig-architecture.png)
 
-```mermaid
-flowchart LR
-  subgraph Browser["Browser pages"]
-    A[Admin]
-    I[Issuer]
-    W["Student wallet<br/>(holder key + credentials)"]
-    V[Verifier]
-  end
-  subgraph Backend["Flask backend"]
-    API["REST API"]
-    CR["Signing + hashing<br/>(RFC 8785, keccak-256, EIP-191)"]
-    VR["Verification<br/>(7 ordered checks, fail closed)"]
-    CH["web3.py chain client"]
-  end
-  DB[("SQLite<br/>short-lived app data,<br/>no personal data in logs")]
-  subgraph Chain["EVM blockchain (local Hardhat node)"]
-    SC["IdentityRegistry.sol<br/>trusted issuers + credential status"]
-  end
-  A & I & W & V --> API
-  API --> CR & VR & DB
-  VR --> CH
-  API --> CH
-  CH --> SC
-```
-
-Components: Solidity smart contract (OpenZeppelin `Ownable`), Python Flask backend, SQLite, four web pages in plain HTML/JS with a vendored ethers.js. Participants: Admin, Issuer, Holder, Verifier (§3).
+- **Participants (top):** admin, issuer (Demo University), holder (student wallet in the browser), verifier (Demo Library).
+- **Backend:** Python Flask service that signs credentials, runs the verification checks and sends blockchain transactions. Issuer and admin keys never leave it.
+- **Off-chain storage:** SQLite for short-lived data (claim offers, request nonces, an audit log without personal data).
+- **Blockchain:** an EVM chain running the IdentityRegistry smart contract (trusted issuers + credential status).
 
 ## 2. Workflow
 
-```mermaid
-flowchart TD
-  S1["1. Admin registers Demo University<br/>on-chain (owner only)"] --> S2
-  S2["2. Student wallet creates its own key + DID"] --> S3
-  S3["3. University builds + signs the credential;<br/>anchors its HASH on-chain as Active"] --> S4
-  S4["4. Student claims it once with a code;<br/>server deletes its copy"] --> S5
-  S5["5. Library creates a request:<br/>needed claims + one-time nonce"] --> S6
-  S6["6. Wallet shows what will be shared;<br/>student consents; wallet signs the nonce"] --> S7
-  S7{"7. Verifier checks: format, dates,<br/>signature, issuer trusted, status Active,<br/>holder proof + nonce"}
-  S7 -- all pass --> G["ACCESS GRANTED<br/>(only requested claims shown)"]
-  S7 -- any fails / chain error --> D["ACCESS DENIED<br/>with a plain reason code"]
-  R["University revokes:<br/>status Revoked on-chain"] -.-> S7
-```
+![Workflow](report/img/fig-workflow.png)
 
-Records move like this. The **credential** goes issuer → student wallet → verifier, always off-chain. The **transactions** (register issuer, anchor hash, revoke) go backend → blockchain. The **status reads** go verifier → blockchain, free and with no transaction. The detailed sequence diagram, with every failure branch, is in `docs/architecture.md` (c).
+The **credential** moves off-chain: university to student wallet to library. Only three kinds of **transactions** reach the chain: registering an issuer, anchoring a credential hash and revoking it. The library only **reads** the chain (free, no transaction). Access is granted only if all seven checks pass; any failure, or any blockchain error, means access is denied.
 
 ## 3. Participants, permissions and type of blockchain
 
-| Participant | Blockchain role | Permissions (enforced by the contract) |
+| Participant | In the prototype | Blockchain role | Permissions |
+| --- | --- | --- | --- |
+| Admin | Contract owner | Sends transactions | Register and deactivate trusted issuers; may revoke any credential |
+| Issuer | Demo University | Sends transactions | Anchor credential hashes while trusted; revoke its own credentials |
+| Holder | Student wallet (browser) | No on-chain activity | Keeps its own key, DID and credentials; signs presentations off-chain; pays nothing |
+| Verifier | Demo Library | Read-only | Free reads of issuer trust and credential status; no key needed |
+| Anyone else | Any account | Read-only | Every write is rejected by the contract with a named error |
+
+| Contract function | Who may call it | Rejected caller gets |
 | --- | --- | --- |
-| Admin (contract owner) | Sends transactions | Register and deactivate issuers; revoke any credential |
-| Issuer (university) | Sends transactions | Anchor credential hashes while trusted; revoke its own (even after deactivation) |
-| Holder (student) | No on-chain activity | Signs presentations off-chain only; pays nothing |
-| Verifier (library) | Read-only | Free view calls: `isTrustedIssuer`, `getCredentialStatus` |
-| Anyone else | Read-only | Every write attempt is rejected with a named error (tested: T5, T6) |
+| registerIssuer(address, name) | Owner (admin) only | OwnableUnauthorizedAccount |
+| deactivateIssuer(address) | Owner only | OwnableUnauthorizedAccount |
+| issueCredential(hash) | A currently trusted issuer; hash must be non-zero and new | NotTrustedIssuer / ZeroHash / CredentialAlreadyExists |
+| revokeCredential(hash) | The issuer that anchored it, or the owner | NotCredentialIssuer / CredentialNotActive |
+| isTrustedIssuer, getIssuer, getCredentialStatus | Anyone (free read, no transaction) | - |
 
-**Type of blockchain:**
-- **Prototype:** a private, single-node EVM development chain (Hardhat, chain ID 31337). It is free, fast and isolated, and the project guide allows a local EVM chain.
-- **Recommended for real use:** a **consortium (permissioned) blockchain** run by universities and an accreditation body, using proof-of-authority (e.g. QBFT) with read access for verifiers. Universities already know and trust each other, no single university controls the record, there are no fees, and hashes are not public to the whole world.
-- **Alternative:** a public chain, which works because only hashes are stored, at the cost of fees and public correlation.
+**Type of blockchain.** The prototype runs on a **private**, single-node EVM development chain (Hardhat, chain ID 31337) on one computer. It is free, fast and isolated. For real use we recommend a **consortium (permissioned) blockchain** run jointly by universities and an accreditation body, with read access for verifiers:
+- Universities already know and trust each other, which suits proof-of-authority consensus among known members.
+- No single university owns the record, and new members can be voted in (this replaces our single admin key).
+- There are no public transaction fees, and hashes and timestamps are not exposed to the whole world.
 
-Full comparison of public, private and consortium options, with sources: `docs/blockchain-design.md` §3.
+A public blockchain would also work because only hashes are stored, but it adds fees and public traceability.
 
-## 4. Data on-chain and off-chain
+## 4. Data stored on-chain and off-chain
 
-| On-chain (public to anyone who can read the chain) | Off-chain |
+| Stored on-chain (visible to anyone who can read the chain) | Stored off-chain |
 | --- | --- |
-| Trusted issuer addresses and active flags | The credential itself (student ID, programme, enrolment status, holder DID): in the student's wallet only |
-| Organisation name (in the `IssuerRegistered` event only) | Issuer and admin private keys: backend configuration |
-| Each credential's **hash**, status (None / Active / Revoked), issuing issuer, timestamps | Holder private key: the student's browser |
-| Events: issuer registered/deactivated, credential issued/revoked | Claim codes (stored hashed), verifier nonces, audit log (10-character hash prefix only) |
+| Trusted issuer addresses and their active flag | The credential itself (student ID, programme, enrolment status, holder DID): only in the student's wallet |
+| Issuer organisation name (in the IssuerRegistered event) | Issuer and admin private keys: backend configuration only |
+| Each credential's hash, status (None / Active / Revoked), issuer and timestamps | Student's private key: the student's browser only |
+| Events: issuer registered/deactivated, credential issued/revoked | Claim codes (stored hashed), verifier nonces, audit log with a 10-character hash prefix |
 
-Why only a hash: the chain is public and permanent. The hash proves that *this exact* credential was issued and is still active, and it contains a random UUID, so it cannot be guessed from a student number. A scan of every block, transaction input and event log found **no** personal data, and a positive control proved the scanner works (`docs/evidence/pii-scan.txt`).
+**Why only a hash:** the chain is public and permanent. A hash proves that this exact credential was issued and is still active without revealing anything inside it. Each credential contains a random ID, so the hash cannot be guessed from a student number. A scan of every block, transaction and event log in our tests found no personal data.
 
 ## 5. Transaction validation, consensus and smart contract
 
-**Smart contract (`contracts/IdentityRegistry.sol`):**
-- `registerIssuer` and `deactivateIssuer`: owner only.
-- `issueCredential(hash)`: trusted issuers only; the hash must be non-zero and new.
-- `revokeCredential(hash)`: the anchoring issuer or the owner.
-- Free reads: `isTrustedIssuer`, `getIssuer`, `getCredentialStatus`.
-
-Every rejected input has a named error, and every change emits an event (`docs/contract-notes.md`).
+**Smart contract (IdentityRegistry.sol):** a trusted-issuer registry plus a credential-status registry, built on OpenZeppelin's Ownable access control. Every rejected input has a named error and every change emits an event (see the permission table in section 3).
 
 **How a transaction is validated:**
-1. The backend builds the transaction (function + 32-byte hash, nonce, gas limit, chain ID) and signs it with the issuer key.
-2. The node checks the signature, the nonce and that the sender can pay for gas.
-3. The contract's rules run. If the caller is not allowed, or the input is invalid, the transaction reverts with a named error and nothing changes.
-4. The accepted transaction is placed in a block, and the backend confirms the receipt.
-
-In the captured run, the stranger's revoke attempt was rejected with `NotCredentialIssuer`, and issue and revoke landed in blocks 8 and 9 (`docs/sample-transaction-flow.md`).
+- **Build:** the backend creates the transaction (function + 32-byte hash, nonce, gas limit, chain ID).
+- **Sign:** it signs the transaction with the issuer's private key.
+- **Node check:** the node verifies the signature (which identifies the sender), the nonce and that gas can be paid.
+- **Contract rules:** the contract checks permission and input. If a rule fails, the transaction reverts and nothing changes.
+- **Block:** the accepted transaction is included in a block, an event is recorded and the backend confirms the receipt.
 
 **Consensus:**
-- **Prototype:** Hardhat's *automine* (on by default) mines each transaction immediately on a single node, so the prototype shows **no multi-party consensus**. This is stated honestly as a limit.
-- **Public Ethereum:** proof-of-stake. Staked validators propose blocks in 12-second slots, and blocks are finalized by two-thirds of stake.
-- **Recommended consortium:** proof-of-authority (QBFT). Known university validators give immediate finality and need at least four validators to be Byzantine fault tolerant.
+- **Prototype:** Hardhat's default automine mode mines each transaction immediately on one node. There is no multi-party consensus, which is a stated limitation of the prototype.
+- **Public Ethereum:** uses proof-of-stake (validators stake ETH, propose and vote on blocks).
+- **Recommended consortium:** uses proof-of-authority such as QBFT, where known university validators produce blocks with immediate finality.
 
-Sources and details: `docs/blockchain-design.md` §4.
-
-**Two kinds of validation:**
-- **Blockchain transaction validation:** checks a registry change, as above.
-- **Credential verification:** the verifier's 7 checks, off-chain, reading the chain without a transaction.
+**Credential verification is separate** from transaction validation. The verifier runs seven off-chain checks (format, required fields, validity dates, issuer signature, issuer trusted on-chain, credential active on-chain, holder proof with a one-time nonce) and only reads the chain.
 
 ## 6. Prototype and sample transaction flow
 
-- **Working prototype:** start with `.\scripts\dev-up.ps1` and open http://127.0.0.1:5000. It has Admin, Issuer, Wallet, Verifier and Activity pages (`README.md`, `docs/demo-script.md`).
-- **Hosted demo option:** Docker + Render with a private chain and a public demo mode (`docs/deploy.md`).
-- **Real sample transaction flow:** `docs/sample-transaction-flow.md`, captured from the running system. It shows every input and output, both transaction receipts (block, signer, gas, decoded input) and events:
+We built a working prototype with Admin, Issuer, Wallet, Verifier and Activity web pages, a Flask backend, SQLite and the Solidity contract on a local Hardhat chain. One command starts everything. The table shows a real run captured from the prototype:
 
-| Step | Input | Output (real) |
+| Step | Input | Real output |
 | --- | --- | --- |
-| Issue | holder DID, student ID `DEMO-0042`, programme, status | claim code, credential hash, transaction in block 8; on-chain status **Active** |
-| Claim | claim code | the signed credential; same code again: **HTTP 404 OFFER_NOT_FOUND** |
-| Request | verifier name, claims `enrollmentStatus` + `institution` | request ID + one-time nonce |
-| Present | credential + holder signature over the nonce | **ACCESS GRANTED**, 7/7 checks, only the 2 requested claims |
-| Replay | same presentation again | **DENIED: REQUEST_REPLAYED** |
-| Unauthorized revoke | stranger account | **reverted: NotCredentialIssuer**, status still Active |
-| Revoke | issuer | transaction in block 9; on-chain status **Revoked** |
-| Present again | new request | **DENIED: REVOKED** |
+| Issue | Holder DID, student ID DEMO-0042, programme, status 'enrolled' | Claim code, credential hash, transaction mined in block 8; on-chain status Active |
+| Claim | One-time claim code | The signed credential; reusing the code returns HTTP 404 OFFER_NOT_FOUND |
+| Request | Verifier asks for enrolment status + institution | Request ID and a one-time random nonce |
+| Present | Credential + holder signature over the nonce | ACCESS GRANTED, 7 of 7 checks passed, only the two requested claims returned |
+| Replay | The same presentation again | DENIED: REQUEST_REPLAYED |
+| Attack | A stranger account calls revokeCredential | Reverted with NotCredentialIssuer; status stays Active |
+| Revoke | Issuer revokes | Transaction mined in block 9; on-chain status Revoked |
+| Present again | New request, same credential | DENIED: REVOKED |
 
-- **Demo video (60 s, captioned):** `docs/evidence/demo-1min/demo-1-minute.webm`.
+![Access granted](report/img/ui-granted.png)
+
+![Access denied, revoked](report/img/ui-revoked.png)
 
 ## 7. Test cases, results and screenshots
 
-| Suite | Passed | Failed |
+| Test suite | Passed | Failed |
 | --- | --- | --- |
 | Smart contract tests (Hardhat + Mocha) | 25 | 0 |
-| Test matrix T1–T15 (17 cases) | 17 | 0 |
-| Other backend, public-mode and browser tests | 93 | 0 |
-| PII scan (whole chain, backend log, audit table) | pass | — |
-| Secret scan (full git history, frontend files) | pass | — |
+| Test matrix T1-T15 (17 cases) | 17 | 0 |
+| Other backend, public-mode and browser end-to-end tests | 93 | 0 |
+| Personal-data scan of every block, transaction, event log, backend log and audit table | Pass | - |
+| Secret scan of the full git history and frontend files | Pass | - |
 
-Test matrix T1–T15 (expected = actual for all):
-- T1 valid credential → granted.
-- T2 modified → `BAD_SIGNATURE`.
-- T3 unregistered key → `UNTRUSTED_ISSUER`.
-- T4 revoked → `REVOKED`.
-- T5 / T6 unauthorized revoke / register → transaction reverts.
-- T7 missing or incomplete → `MISSING_CREDENTIAL` / `SCHEMA_INVALID`.
-- T8 no personal data anywhere.
-- T9 expired → `EXPIRED`.
-- T10 issuer deactivated → `UNTRUSTED_ISSUER`.
-- T11 replay → `REQUEST_REPLAYED`.
-- T12 different holder key → `HOLDER_MISMATCH`.
-- T13 never anchored → `NOT_ANCHORED`.
-- T14 malformed / oversized → `MALFORMED`, no stack trace.
-- T15 chain stopped → `CHAIN_UNAVAILABLE`, denied.
+| ID | Test case | Expected | Actual result |
+| --- | --- | --- | --- |
+| T1 | Valid credential from a trusted issuer | Access granted | Granted (OK) |
+| T2 | Content changed after signing | BAD_SIGNATURE | Denied, BAD_SIGNATURE |
+| T3 | Signed by an unregistered key | UNTRUSTED_ISSUER | Denied, UNTRUSTED_ISSUER |
+| T4 | Revoked by its issuer | REVOKED | Denied, REVOKED (revoke tx recorded) |
+| T5 | Unauthorized account tries to revoke | Transaction reverts | Reverted: NotCredentialIssuer |
+| T6 | Unauthorized account tries to register an issuer | Transaction reverts | Reverted: OwnableUnauthorizedAccount |
+| T7 | No credential / incomplete presentation | MISSING_CREDENTIAL / SCHEMA_INVALID | Both as expected |
+| T8 | Personal data on-chain or in logs | Found nowhere | 0 hits (scanner positive control found) |
+| T9 | Expired credential | EXPIRED | Denied, EXPIRED |
+| T10 | Issuer deactivated after issuing | UNTRUSTED_ISSUER | Denied, UNTRUSTED_ISSUER |
+| T11 | Same presentation submitted twice | REQUEST_REPLAYED | First granted, second denied |
+| T12 | Signed by a different holder key | HOLDER_MISMATCH | Denied, HOLDER_MISMATCH |
+| T13 | Signed by a trusted issuer but never anchored | NOT_ANCHORED | Denied, NOT_ANCHORED |
+| T14 | Malformed JSON and oversized input | MALFORMED, no stack trace | Both as expected |
+| T15 | Blockchain stopped during verification | CHAIN_UNAVAILABLE (fail closed) | Denied, CHAIN_UNAVAILABLE |
 
-Full table with actual outputs: `docs/test-report.md`. Screenshots: `docs/evidence/live-demo/`, `docs/evidence/ui/`. Re-run everything with `.\scripts\run-all-tests.ps1`.
+All tests above were run on the prototype. Not tested: a real multi-node consensus network, the hosted container build, performance at scale and usability with real users. **Evaluation plan** for the next phase: a short usability session with 3-5 classmates using the demo, measuring time to complete the flow and whether they understood the consent screen and denial reasons.
 
+## 8. Comparison with a conventional database
 
-## 8. Comparison with a conventional student-ID database
-
-| | Conventional database | This prototype |
+| | Conventional student database | Our prototype |
 | --- | --- | --- |
-| Where student data lives | University database, queried by every service | Student's wallet; server deletes its copy after the claim |
-| What the library learns | Whatever the database API returns | Only the requested claims are shown and logged |
-| Checking a credential | Ask the university each time | Check the signature, plus read status from the chain |
-| Tampering / forgery | Prevented by database access control | Detected by signature + trusted-issuer registry (T2, T3) |
-| Stolen data file | Reusable | Useless without the student's key (T12) |
-| Lost device / key | Log in again elsewhere | Identity lost; must be re-issued (**worse**) |
-| Phishing / stolen key | Password reset | Not prevented (**worse**) |
-| Usability | Familiar log-in | Keys, DIDs, codes, consent screens (**worse**) |
+| Where student data lives | Central university database | Student's wallet; server deletes its copy after the claim |
+| Verification | Ask the university each time | Check the signature and read status from the chain |
+| Forgery / tampering | Database access control | Detected by signature + trusted-issuer registry |
+| Stolen copy of the data | Reusable | Useless without the student's key |
+| Lost device or key | Easy recovery | Identity lost; must be re-issued (worse) |
+| Usability | Familiar log-in | Keys, DIDs and consent screens (worse) |
 
-**Benefits:** less central personal data to breach, the student controls sharing, verification doesn't depend on the university being online, tamper-evident revocation, and copied or replayed credentials are rejected.
-
-**Limitations:**
-- There is no key recovery, and a stolen key or phishing still works.
+**Benefits:** less central personal data to breach, student-controlled sharing, independent verification and tamper-evident revocation. **Limitations:**
+- No key recovery; a stolen key or a phishing attack still works.
 - The blockchain proves who signed a credential, not that its claims are true.
-- There is no selective disclosure.
-- A single admin key governs the trusted list (a consortium would fix this).
-- Public hashes and timing can be linked.
+- No selective disclosure: the verifier receives the whole credential.
 - The prototype chain has no real consensus.
-
-Full discussion: `docs/comparison.md` and `docs/security-and-limitations.md`.
