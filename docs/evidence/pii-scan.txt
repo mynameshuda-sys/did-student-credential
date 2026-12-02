@@ -1,11 +1,11 @@
 
-Seeded credential 0x3d96a391… (verification: granted, revoked in 0x6cd8b992…)
+Seeded credential 0x648bdbb8… (verification: granted, revoked in 0x1a42d70d…)
 Markers: "PIISCAN-12345", "PIISCAN Programme Zeta"
 
-PASS  Transaction inputs                               8 blocks, 7 transactions
-PASS  Event logs                                       6 logs
-PASS  Backend log (backend/instance/app.log)           36 lines
-PASS  audit_log table                                  10 rows
+PASS  Transaction inputs                               12 blocks, 11 transactions
+PASS  Event logs                                       11 logs
+PASS  Backend log (backend/instance/app.log)           523 lines
+PASS  audit_log table                                  32 rows
 PASS  offers table (server copy deleted on claim)      seeded credential
 PASS  Positive control (issuer name is on-chain)       2 hit(s) for "Demo University"
 

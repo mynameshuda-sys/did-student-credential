@@ -2,6 +2,8 @@
 
 A small university prototype of a student ID that the student controls. A university (the **issuer**) digitally signs a student credential. The student (the **holder**) keeps it in a browser wallet and chooses when to show it. A service (the **verifier**) grants access only if the signature is genuine, the issuer is trusted, and the credential has not been revoked. A local blockchain stores only the list of trusted issuers and each credential's status; it never stores personal data. All data in this project is synthetic, and the system is a demonstration, not a production identity platform.
 
+**Course deliverable (Phase 02: Project Development):** [docs/phase-02-deliverable.md](docs/phase-02-deliverable.md). It maps each requirement to its evidence. See also [docs/blockchain-design.md](docs/blockchain-design.md) (participants, permissions, network type, validation and consensus) and [docs/sample-transaction-flow.md](docs/sample-transaction-flow.md) (a real captured transaction flow).
+
 ## What is in the box
 
 | Part | Technology | Where |

@@ -35,13 +35,13 @@ Running Mocha tests
       √ reads None, then Active, then Revoked
       √ deactivated issuer cannot issue but can revoke its own credentials
     events
-      √ indexes the credential hash and issuer in CredentialIssued / CredentialRevoked
+      √ indexes the credential hash and issuer in CredentialIssued / CredentialRevoked (41ms)
     privacy (NFR-1)
       √ no function other than registerIssuer takes or returns a string
       √ the only string anywhere in the ABI is the issuer name (registerIssuer input + IssuerRegistered event)
 
 
-  25 passing (333ms)
+  25 passing (440ms)
 
 
 25 passing (25 mocha)
