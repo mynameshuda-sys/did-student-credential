@@ -22,6 +22,16 @@ This file records the project's technical decisions and the reason for each.
 | Decision | Why |
 | --- | --- |
 
+## Phase 2 design choices to review (2026-12-02)
+
+
+| # | Choice | Why |
+| --- | --- | --- |
+| 2 | The holder proof signs a small flat payload `{credentialHash, holder, nonce, requestId, type}` rather than the whole presentation. | For a flat object of ASCII strings, RFC 8785 equals key-sorted `JSON.stringify`, so the browser needs no extra canonicalization library, and the payload still binds the credential, the holder and the one-time nonce. |
+| 5 | Claim codes are stored only as SHA-256 hashes (Python `hashlib`), and the offer row is deleted on claim. | A copy of the database cannot be used to claim credentials. `hashlib` is an established standard-library implementation, not custom crypto. |
+
 ## Changes
 
-_None yet._
+| Date | Change | Reason |
+| --- | --- | --- |
+| 2026-12-02 | Node.js minimum raised from 22.10 to **22.13** | The Hardhat docs (hardhat.org/docs, opened 2026-12-02) state Node.js v22.13.0 or later. The machine has Node 24. |
