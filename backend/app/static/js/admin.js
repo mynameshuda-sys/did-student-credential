@@ -9,12 +9,32 @@
   const rows = document.getElementById("issuer-rows");
   const empty = document.getElementById("issuers-empty");
 
-  App.api("/api/health").then(({ ok, data }) => {
-    if (!ok) return;
+  const ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
+  const fillBtn = document.getElementById("fill-address");
+  const already = document.getElementById("already-registered");
+  let issuerAddress = "";
+
+  App.ready.then((info) => {
+    if (!info.issuer_address) return;
+    issuerAddress = info.issuer_address;
     document.getElementById("issuer-hint").textContent =
-      "The backend's issuer key (" + data.issuer_name + ") has address " + data.issuer_address + ".";
-    if (!addressInput.value) addressInput.value = data.issuer_address;
+      "The backend's issuer key (" + info.issuer_name + ") has address " + info.issuer_address + ".";
+    if (!addressInput.value) addressInput.value = issuerAddress;
+    fillBtn.hidden = false;
   });
+  fillBtn.addEventListener("click", () => {
+    addressInput.value = issuerAddress;
+    result.hidden = true;
+  });
+
+  // Explains the most common mistake (a token pasted into the address box) before calling the server.
+  function addressProblem(value) {
+    if (ADDRESS_RE.test(value)) return null;
+    if (value && (value === token() || /^[0-9a-fA-F]{40,}$/.test(value))) {
+      return "This looks like the admin token, not an address. Paste the token in the \"Admin API token\" box at the top. The issuer address starts with 0x (use the button below the box).";
+    }
+    return "Enter an Ethereum address: 0x followed by 40 letters and digits, for example " + (issuerAddress || "0x7099…79C8") + ".";
+  }
 
   async function refresh() {
     rows.replaceChildren();
@@ -28,6 +48,8 @@
       return;
     }
     empty.textContent = data.issuers.length ? "" : "No issuers registered yet.";
+    const demoTrusted = data.issuers.some((i) => i.active && issuerAddress && i.address.toLowerCase() === issuerAddress.toLowerCase());
+    already.hidden = !demoTrusted;
     for (const i of data.issuers) {
       const tr = App.el("tr");
       tr.appendChild(App.el("td", { text: i.name }));
@@ -55,6 +77,11 @@
 
   form.addEventListener("submit", (ev) => {
     ev.preventDefault();
+    const problem = addressProblem(addressInput.value.trim());
+    if (problem) {
+      App.showResult(result, "bad", problem, [["Code", "INVALID_INPUT"]]);
+      return;
+    }
     App.busy(document.getElementById("register-btn"), async () => {
       const r = await App.api("/api/admin/issuers", {
         method: "POST", token: token(), tokenHeader: H,

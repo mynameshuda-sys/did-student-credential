@@ -66,6 +66,8 @@
       out.hidden = false;
       out.className = "result info";
       currentRequest = r.data.request_id;
+      // Keep the request in the address so the page can be reopened and still show the decision.
+      history.replaceState(null, "", "#" + r.data.request_id);
       document.getElementById("request-id").textContent = r.data.request_id;
       document.getElementById("request-status").textContent =
         "Waiting for the student to present " + r.data.requested_claims.map((c) => CLAIM_LABELS[c] || c).join(", ") + "…";
@@ -75,6 +77,18 @@
       pollTimer = setInterval(poll, 1500);
     });
   });
+
+  // Reopened as /verifier#req_…: show that request again and wait for (or show) its decision.
+  const fromHash = decodeURIComponent(location.hash.slice(1));
+  if (/^req_[A-Za-z0-9_-]{8,40}$/.test(fromHash)) {
+    currentRequest = fromHash;
+    const out = document.getElementById("request-out");
+    out.hidden = false;
+    document.getElementById("request-id").textContent = fromHash;
+    document.getElementById("request-status").textContent = "Waiting for the student to present…";
+    pollTimer = setInterval(poll, 1500);
+    poll();
+  }
 
   document.getElementById("copy-request").addEventListener("click", async () => {
     try {

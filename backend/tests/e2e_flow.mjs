@@ -13,7 +13,12 @@ const consoleErrors = [];
 const T = 15_000;
 
 mkdirSync(cfg.shotsDir, { recursive: true });
-if (existsSync(cfg.videoDir)) rmSync(cfg.videoDir, { recursive: true, force: true });
+try {
+  if (existsSync(cfg.videoDir)) rmSync(cfg.videoDir, { recursive: true, force: true });
+} catch (e) {
+  // Windows locks videos that are open in a player or editor; record into a fresh folder instead.
+  cfg.videoDir = cfg.videoDir + "-" + Date.now();
+}
 mkdirSync(cfg.videoDir, { recursive: true });
 
 function check(cond, message) {

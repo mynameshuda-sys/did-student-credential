@@ -37,6 +37,8 @@ py -3 -m venv .venv
 
 Then open **http://127.0.0.1:5000**. The Admin and Issuer pages ask for `ADMIN_API_TOKEN` / `ISSUER_API_TOKEN`; open `backend\.env` yourself to copy them. Follow `docs/demo-script.md` for the 5-minute demo.
 
+A 1-minute narrated demo video is in `docs/evidence/demo-1min/demo-1-minute.webm`. To record a new one against the running stack: `node scripts/record-demo.mjs`.
+
 To watch the whole demo play itself in Chrome against the running stack (it saves screenshots and a video to `docs\evidence\live-demo\`):
 
 ```powershell

@@ -11,10 +11,12 @@
 </section>
 <section class="panel private-only">
   <h2>Register an issuer</h2>
+  <div id="already-registered" class="banner info" hidden><strong>Nothing to do here:</strong> Demo University is already registered and trusted (the start-up script did it). Go to the <a href="{{ url_for('issuer_page') }}">Issuer</a> page next.</div>
   <form id="register-form">
-    <label for="issuer-address">Issuer address</label>
+    <label for="issuer-address">Issuer address <span class="hint">(0x + 40 characters, not the token)</span></label>
     <input id="issuer-address" required placeholder="0x…" autocomplete="off">
     <p class="hint" id="issuer-hint"></p>
+    <button type="button" id="fill-address" class="small secondary" hidden>Use Demo University's address</button>
     <label for="issuer-name">Organisation name</label>
     <input id="issuer-name" required maxlength="64" value="Demo University">
     <button type="submit" id="register-btn">Register issuer</button>

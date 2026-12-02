@@ -59,6 +59,8 @@ No test was weakened to make it pass.
 | 4 | Browser test | Every page triggered a 404 for `/favicon.ico`. | Inline empty icon (`<link rel="icon" href="data:,">`), allowed by the CSP `img-src 'self' data:`. |
 | 5 | Phase 4 commit review | Typechain-generated `types/` was committed. | Added to `.gitignore` and removed from the index. |
 
+| 6 | Project owner, using the Admin page | Pasting the admin token into the "Issuer address" box gave only a generic "must be an Ethereum address" error, and the page did not say that Demo University was already registered (so the step was unnecessary). | The Admin page now says "Nothing to do here" when Demo University is already trusted, offers a "Use Demo University's address" button, and recognises a token pasted into the address box with a specific message. Checked in Chrome. |
+
 ## Observations (not changed)
 
 - In the `CHECK` audit entry for a credential whose signature fails, no hash prefix is stored, because the hash is only recorded after the signature check passes.
