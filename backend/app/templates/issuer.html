@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Issuer{% endblock %}
+{% block page %}issuer{% endblock %}
+{% block content %}
+<h1>Issuer — Demo University</h1>
+<p class="lead">Create a signed student credential for a student's wallet DID. Only its hash goes on-chain.</p>
+<section class="panel">
+  <label for="token">Issuer API token <span class="hint">(from backend/.env, ISSUER_API_TOKEN; kept only in this browser tab)</span></label>
+  <input id="token" type="password" autocomplete="off" placeholder="paste ISSUER_API_TOKEN">
+</section>
+<section class="panel">
+  <h2>Issue a credential</h2>
+  <form id="issue-form">
+    <label for="holder-did">Student's wallet DID</label>
+    <input id="holder-did" required placeholder="did:ethr:0x7a69:0x…" autocomplete="off">
+    <div class="grid2">
+      <div><label for="student-id">Student ID (synthetic)</label><input id="student-id" required value="DEMO-0001" maxlength="32"></div>
+      <div><label for="programme">Programme</label><input id="programme" required value="BSc Computer Science" maxlength="80"></div>
+      <div><label for="status">Enrolment status</label>
+        <select id="status"><option>enrolled</option><option>graduated</option><option>suspended</option><option>withdrawn</option></select></div>
+      <div><label for="valid-days">Valid for (days)</label><input id="valid-days" type="number" min="1" max="1825" value="365"></div>
+    </div>
+    <label for="label">Internal label <span class="hint">(issuer's own note — no personal data)</span></label>
+    <input id="label" required value="Demo cohort A" maxlength="60">
+    <button type="submit" id="issue-btn">Sign, anchor and create claim code</button>
+  </form>
+  <div id="issue-result" class="result" hidden></div>
+</section>
+<section class="panel">
+  <div class="row"><h2>Issued credentials</h2><button type="button" id="refresh" class="secondary">Refresh</button></div>
+  <table class="data"><thead><tr><th>Label</th><th>Credential hash</th><th>Holder DID</th><th>Status</th><th></th></tr></thead>
+  <tbody id="cred-rows"></tbody></table>
+  <p class="hint" id="creds-empty"></p>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/issuer.js') }}"></script>{% endblock %}

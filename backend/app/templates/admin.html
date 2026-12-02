@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Admin{% endblock %}
+{% block page %}admin{% endblock %}
+{% block content %}
+<h1>Admin — trusted issuers</h1>
+<p class="lead">The contract owner decides which organisations are trusted to issue credentials.</p>
+<section class="panel">
+  <label for="token">Admin API token <span class="hint">(from backend/.env, ADMIN_API_TOKEN; kept only in this browser tab)</span></label>
+  <input id="token" type="password" autocomplete="off" placeholder="paste ADMIN_API_TOKEN">
+</section>
+<section class="panel">
+  <h2>Register an issuer</h2>
+  <form id="register-form">
+    <label for="issuer-address">Issuer address</label>
+    <input id="issuer-address" required placeholder="0x…" autocomplete="off">
+    <p class="hint" id="issuer-hint"></p>
+    <label for="issuer-name">Organisation name</label>
+    <input id="issuer-name" required maxlength="64" value="Demo University">
+    <button type="submit" id="register-btn">Register issuer</button>
+  </form>
+  <div id="register-result" class="result" hidden></div>
+</section>
+<section class="panel">
+  <div class="row"><h2>Issuers on-chain</h2><button type="button" id="refresh" class="secondary">Refresh</button></div>
+  <table class="data"><thead><tr><th>Organisation</th><th>Address</th><th>Status</th><th></th></tr></thead>
+  <tbody id="issuer-rows"></tbody></table>
+  <p class="hint" id="issuers-empty"></p>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/admin.js') }}"></script>{% endblock %}

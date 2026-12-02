@@ -1,0 +1,46 @@
+backend/tests/test_credentials.py::test_canonicalization_is_deterministic_regardless_of_key_order PASSED
+backend/tests/test_credentials.py::test_hash_ignores_the_proof_property PASSED
+backend/tests/test_credentials.py::test_hash_changes_if_any_field_changes[path0-urn:uuid:00000000-0000-4000-8000-000000000000] PASSED
+backend/tests/test_credentials.py::test_hash_changes_if_any_field_changes[path1-did:ethr:0x7a69:0x0000000000000000000000000000000000000001] PASSED
+backend/tests/test_credentials.py::test_hash_changes_if_any_field_changes[path2-2026-01-02T00:00:00Z] PASSED
+backend/tests/test_credentials.py::test_hash_changes_if_any_field_changes[path3-2030-01-01T00:00:00Z] PASSED
+backend/tests/test_credentials.py::test_hash_changes_if_any_field_changes[path4-did:ethr:0x7a69:0x0000000000000000000000000000000000000002] PASSED
+backend/tests/test_credentials.py::test_hash_changes_if_any_field_changes[path5-DEMO-0002] PASSED
+backend/tests/test_credentials.py::test_hash_changes_if_any_field_changes[path6-Other University] PASSED
+backend/tests/test_credentials.py::test_hash_changes_if_any_field_changes[path7-BA History] PASSED
+backend/tests/test_credentials.py::test_hash_changes_if_any_field_changes[path8-graduated] PASSED
+backend/tests/test_credentials.py::test_every_credential_gets_a_fresh_random_id PASSED
+backend/tests/test_credentials.py::test_sign_then_recover_returns_the_issuer_address PASSED
+backend/tests/test_credentials.py::test_tampered_credential_recovers_a_different_address PASSED
+backend/tests/test_credentials.py::test_did_parsing PASSED
+backend/tests/test_credentials.py::test_holder_payload_hash_matches_the_browser_recipe PASSED
+backend/tests/test_credentials.py::test_claim_code_works_once_then_fails PASSED
+backend/tests/test_credentials.py::test_server_deletes_its_copy_on_claim PASSED
+backend/tests/test_credentials.py::test_claim_code_is_case_and_space_insensitive PASSED
+backend/tests/test_credentials.py::test_expired_offer_fails PASSED
+backend/tests/test_credentials.py::test_claim_codes_are_stored_hashed_not_in_plain_text PASSED
+backend/tests/test_credentials.py::test_issued_credential_is_anchored_active_on_chain PASSED
+backend/tests/test_credentials.py::test_issuer_endpoints_reject_missing_or_wrong_token[headers0-post-/api/issuer/credentials] PASSED
+backend/tests/test_credentials.py::test_issuer_endpoints_reject_missing_or_wrong_token[headers0-get-/api/issuer/credentials] PASSED
+backend/tests/test_credentials.py::test_issuer_endpoints_reject_missing_or_wrong_token[headers0-post-/api/issuer/credentials/0x1111111111111111111111111111111111111111111111111111111111111111/revoke] PASSED
+backend/tests/test_credentials.py::test_issuer_endpoints_reject_missing_or_wrong_token[headers1-post-/api/issuer/credentials] PASSED
+backend/tests/test_credentials.py::test_issuer_endpoints_reject_missing_or_wrong_token[headers1-get-/api/issuer/credentials] PASSED
+backend/tests/test_credentials.py::test_issuer_endpoints_reject_missing_or_wrong_token[headers1-post-/api/issuer/credentials/0x1111111111111111111111111111111111111111111111111111111111111111/revoke] PASSED
+backend/tests/test_credentials.py::test_issuer_endpoints_reject_missing_or_wrong_token[headers2-post-/api/issuer/credentials] PASSED
+backend/tests/test_credentials.py::test_issuer_endpoints_reject_missing_or_wrong_token[headers2-get-/api/issuer/credentials] PASSED
+backend/tests/test_credentials.py::test_issuer_endpoints_reject_missing_or_wrong_token[headers2-post-/api/issuer/credentials/0x1111111111111111111111111111111111111111111111111111111111111111/revoke] PASSED
+backend/tests/test_credentials.py::test_admin_endpoints_reject_missing_or_wrong_token[headers0-post-/api/admin/issuers] PASSED
+backend/tests/test_credentials.py::test_admin_endpoints_reject_missing_or_wrong_token[headers0-get-/api/admin/issuers] PASSED
+backend/tests/test_credentials.py::test_admin_endpoints_reject_missing_or_wrong_token[headers0-post-/api/admin/issuers/0x0000000000000000000000000000000000000001/deactivate] PASSED
+backend/tests/test_credentials.py::test_admin_endpoints_reject_missing_or_wrong_token[headers1-post-/api/admin/issuers] PASSED
+backend/tests/test_credentials.py::test_admin_endpoints_reject_missing_or_wrong_token[headers1-get-/api/admin/issuers] PASSED
+backend/tests/test_credentials.py::test_admin_endpoints_reject_missing_or_wrong_token[headers1-post-/api/admin/issuers/0x0000000000000000000000000000000000000001/deactivate] PASSED
+backend/tests/test_credentials.py::test_admin_endpoints_reject_missing_or_wrong_token[headers2-post-/api/admin/issuers] PASSED
+backend/tests/test_credentials.py::test_admin_endpoints_reject_missing_or_wrong_token[headers2-get-/api/admin/issuers] PASSED
+backend/tests/test_credentials.py::test_admin_endpoints_reject_missing_or_wrong_token[headers2-post-/api/admin/issuers/0x0000000000000000000000000000000000000001/deactivate] PASSED
+backend/tests/test_credentials.py::test_issue_rejects_bad_input PASSED
+backend/tests/test_credentials.py::test_security_headers[/] PASSED
+backend/tests/test_credentials.py::test_security_headers[/wallet] PASSED
+backend/tests/test_credentials.py::test_security_headers[/api/health] PASSED
+backend/tests/test_credentials.py::test_pages_have_no_inline_scripts_or_cdn PASSED
+======================== 45 passed, 1 warning in 6.10s ========================

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block page %}home{% endblock %}
+{% block content %}
+<h1>A student ID the student controls</h1>
+<p class="lead">Demo University signs a credential, the student keeps it in a wallet, and Demo Library checks it before granting access. The blockchain stores only trusted issuers and credential status — never personal data.</p>
+<div class="cards">
+  <a class="card link" href="{{ url_for('admin_page') }}"><h2>1. Admin</h2><p>Register Demo University as a trusted issuer.</p></a>
+  <a class="card link" href="{{ url_for('issuer_page') }}"><h2>2. Issuer</h2><p>Issue and revoke signed student credentials.</p></a>
+  <a class="card link" href="{{ url_for('wallet_page') }}"><h2>3. Wallet</h2><p>Create your identity, claim and present credentials.</p></a>
+  <a class="card link" href="{{ url_for('verifier_page') }}"><h2>4. Verifier</h2><p>Ask for proof and decide access.</p></a>
+  <a class="card link" href="{{ url_for('activity_page') }}"><h2>Activity</h2><p>See the on-chain events (hashes and addresses only).</p></a>
+</div>
+<section class="panel">
+  <h2>System status</h2>
+  <dl class="kv" id="health"><dt>Chain</dt><dd>checking…</dd></dl>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/home.js') }}"></script>{% endblock %}

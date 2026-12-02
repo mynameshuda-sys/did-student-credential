@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Student ID demo{% endblock %} · Decentralized identity prototype</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body data-page="{% block page %}{% endblock %}">
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}">Student ID demo</a>
+    <nav>
+      <a href="{{ url_for('admin_page') }}">Admin</a>
+      <a href="{{ url_for('issuer_page') }}">Issuer</a>
+      <a href="{{ url_for('wallet_page') }}">Wallet</a>
+      <a href="{{ url_for('verifier_page') }}">Verifier</a>
+      <a href="{{ url_for('activity_page') }}">Activity</a>
+    </nav>
+  </header>
+  <div class="demo-note">Prototype on a local test chain. All people and data are synthetic.</div>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

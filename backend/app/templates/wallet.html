@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Wallet{% endblock %}
+{% block page %}wallet{% endblock %}
+{% block content %}
+<h1>Student wallet</h1>
+<div class="banner warn">Demo only — your key is stored <strong>unencrypted in this browser</strong>. Clearing browser data deletes your identity, and there is no recovery.</div>
+<section class="panel">
+  <h2>My identity</h2>
+  <p>Give this DID to the university so it can issue your credential.</p>
+  <div class="row"><code id="my-did" class="did">creating…</code><button type="button" id="copy-did" class="secondary">Copy DID</button></div>
+</section>
+<section class="panel">
+  <h2>Claim a credential</h2>
+  <form id="claim-form" class="inline">
+    <input id="claim-code" required placeholder="claim code, e.g. ABCD-EFGH-JKLM" autocomplete="off">
+    <button type="submit" id="claim-btn">Claim</button>
+  </form>
+  <div id="claim-result" class="result" hidden></div>
+</section>
+<section class="panel">
+  <h2>My credentials</h2>
+  <div id="cred-list" class="cards"></div>
+  <p class="hint" id="cred-empty"></p>
+</section>
+<section class="panel" id="present-panel">
+  <h2>Present to a verifier</h2>
+  <form id="request-form" class="inline">
+    <input id="request-id" required placeholder="request ID from the verifier, e.g. req_…" autocomplete="off">
+    <button type="submit" id="load-request-btn">Load request</button>
+  </form>
+  <div id="consent" class="consent" hidden>
+    <h3>Consent</h3>
+    <p><strong id="consent-verifier"></strong> is asking you to prove:</p>
+    <table class="data"><thead><tr><th>Claim</th><th>Value that will be shown</th></tr></thead><tbody id="consent-claims"></tbody></table>
+    <label for="consent-cred">Credential to use</label>
+    <select id="consent-cred"></select>
+    <p class="hint">Note: this prototype sends your whole signed credential. The verifier only displays and records the claims listed above (no selective disclosure).</p>
+    <div class="row"><button type="button" id="share-btn">Share</button><button type="button" id="cancel-btn" class="secondary">Cancel</button></div>
+  </div>
+  <div id="present-result" class="result" hidden></div>
+</section>
+<section class="panel danger-zone">
+  <h2>Delete wallet</h2>
+  <p>Removes your key and all credentials from this browser. This cannot be undone.</p>
+  <button type="button" id="delete-wallet" class="danger">Delete wallet</button>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/ethers.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/wallet.js') }}"></script>
+{% endblock %}
