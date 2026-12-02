@@ -1,0 +1,11 @@
+# Phase 3 smoke test, 2026-12-02T11:01:58Z
+## npx hardhat run scripts/smoke-tx.ts --network localhost
+chainId:     31337
+from:        0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+to:          0x70997970C51812dc3A010C7d01b50e0d17dc79C8
+txHash:      0x58d88775a57631f8177f076b6241792b61bda716b8f97b5147fd383916a483d7
+blockNumber: 1
+## .venv\Scripts\python.exe scripts\smoke_read.py <txHash>
+chainId:      31337
+latest block: 1
+tx 0x58d88775a57631f8177f076b6241792b61bda716b8f97b5147fd383916a483d7 is in block 1 (status 1)

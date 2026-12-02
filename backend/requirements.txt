@@ -1,1 +1,8 @@
-# Backend Python dependencies. Added in Phase 3 after checking current versions.
+# Backend Python dependencies, pinned to the versions installed and tested on 2026-12-02.
+flask==3.1.3
+web3==7.16.0
+eth-account==0.14.0
+jcs==0.3.0
+python-dotenv==1.2.4
+pytest==9.2.0
+requests==2.34.2

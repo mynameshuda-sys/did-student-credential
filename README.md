@@ -4,4 +4,22 @@ A small university prototype of a student ID that the student controls. A univer
 
 ## Quick start (Windows PowerShell)
 
-_To be filled in once the setup steps have been verified._
+Verified on Windows 11 with Node.js 24 and Python 3.13 (2026-12-02).
+
+```powershell
+# One-time setup
+npm install
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+npx hardhat run scripts/new-dev-env.ts      # creates backend\.env with LOCAL test values (only if missing)
+
+# Window 1: local blockchain (chain ID 31337, http://127.0.0.1:8545)
+npx hardhat node
+
+# Window 2: check everything is ready, then run the smoke test
+.\scripts\check-env.ps1
+npx hardhat run scripts/smoke-tx.ts --network localhost
+.\.venv\Scripts\python.exe scripts\smoke_read.py <txHash printed above>
+```
+
+If PowerShell says "running scripts is disabled", run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` and reopen PowerShell.

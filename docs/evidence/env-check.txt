@@ -1,0 +1,10 @@
+﻿PASS  Node.js >= 22.13                   v24.18.0
+PASS  npm                                v11.16.0
+PASS  Python (.venv) >= 3.11             v3.13.7
+PASS  Python packages import             web3 7.16.0
+PASS  backend\.env present               
+PASS  Chain answers at RPC_URL           http://127.0.0.1:8545
+PASS  Chain ID is 31337                  31337
+PASS  Accounts #0 and #1 have balance    20 accounts
+
+ALL PASS
