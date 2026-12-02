@@ -1,0 +1,21 @@
+# Security checks, 2026-12-02T11:32:27Z (live dev stack)
+## grep innerHTML|outerHTML|insertAdjacentHTML|document.write|eval( in backend/app/static/js (vendor excluded)
+backend/app/static/js/common.js:3:// never innerHTML, so it can never be interpreted as HTML or script.
+(the only hit is the comment stating innerHTML is never used)
+## inline <script> blocks or on* handlers in templates
+none found
+## external (CDN) URLs in templates and static/js
+none found
+## response headers: curl -D - http://127.0.0.1:5000/wallet
+Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+## listening sockets (netstat -ano)
+  TCP    127.0.0.1:5000         0.0.0.0:0              LISTENING       23832
+  TCP    127.0.0.1:8545         0.0.0.0:0              LISTENING       22240
+## Flask debug flag with the demo config
+app.debug = False
+## unknown API route returns a generic JSON error (no stack trace)
+{"error":"NOT_FOUND","message":"The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again."}
+

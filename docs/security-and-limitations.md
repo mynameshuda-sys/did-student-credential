@@ -1,0 +1,37 @@
+# Security review and limitations
+
+**In plain language:** this page lists the security rules we set ourselves, how each one was checked (with the evidence file), and, just as important, what the prototype does **not** protect against. Nothing here claims more than the tests show.
+
+## 1. Security checklist
+
+| # | Check | How it was checked | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| 1 | No secrets in git history | `scripts/secret_scan.py`: confirms `backend/.env` / `.env` were never committed; derives the address of **every** 64-hex string in the full git history (`git log --all -p`) and compares it with the 20 local node accounts and the configured admin/issuer addresses; checks the API token and Flask secret values do not appear in history. (A plain grep for key-shaped strings cannot work here, because credential and transaction hashes are also 64 hex characters.) | PASS | `docs/evidence/secret-scan.txt` |
+| 2 | No private key in `static/` or `templates/` | Same script, run over every file in `backend/app/static` and `backend/app/templates` (including the vendored ethers build). | PASS | `docs/evidence/secret-scan.txt` |
+| 3 | `textContent` used for all credential data | `grep` for `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval(` in `backend/app/static/js`. The only hit is the comment stating innerHTML is never used. All DOM output goes through `App.el(..., {text})`, which sets `textContent`. | PASS | `docs/evidence/security-checks.txt` |
+| 4 | No inline scripts, no CDN | `grep` of templates for inline `<script>` blocks and `on…=` handlers, and of templates + JS for `http(s)://` URLs: none. Test `test_pages_have_no_inline_scripts_or_cdn`. The browser test asserts zero console errors, so no CSP violations occurred. ethers 6.17.0 is vendored in `static/vendor`. | PASS | `docs/evidence/security-checks.txt`, `docs/test-report.md` |
+| 5 | Strict Content-Security-Policy header | Live `curl -D -` on `/wallet` shows `default-src 'self'; script-src 'self'; … object-src 'none'; frame-ancestors 'none'`, plus `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`. Test `test_security_headers`. | PASS | `docs/evidence/security-checks.txt` |
+| 6 | Flask bound to 127.0.0.1 only | `netstat -ano` shows `127.0.0.1:5000` (and the chain on `127.0.0.1:8545`), not `0.0.0.0`. `dev-up.ps1` always passes `--host 127.0.0.1`. | PASS | `docs/evidence/security-checks.txt` |
+| 7 | Debug off for the demo | `create_app(...).debug` is `False`; `dev-up.ps1` never sets `--debug` or `FLASK_DEBUG`. Unknown routes return a generic JSON error with no debugger or stack trace (matrix T14 also checks for stack traces). | PASS | `docs/evidence/security-checks.txt` |
+| 8 | Tokens required on admin and issuer routes | Tests `test_issuer_endpoints_reject_missing_or_wrong_token` and `test_admin_endpoints_reject_missing_or_wrong_token` (missing, wrong and swapped tokens all return 401). Tokens are compared in constant time (`hmac.compare_digest`). | PASS | `docs/test-report.md` |
+| 9 | Contract writes access-controlled | Contract tests: non-owner cannot register/deactivate; other issuer / stranger cannot revoke (T5, T6), with exact custom errors. Matrix T5/T6 repeat this through raw transactions and through the backend. | PASS | `docs/evidence/contract-tests.txt`, `docs/test-report.md` |
+| 10 | No personal data on-chain, in logs or in the audit table | ABI privacy tests; matrix T8 (test chain); `scripts/pii-scan.ts` on the dev chain (every block, transaction input and event log, plus `backend/instance/app.log` and `audit_log`), each with a positive control proving the scanner can find data. | PASS | `docs/evidence/pii-scan.txt`, `docs/test-report.md` |
+| 11 | Fail closed | Matrix T15 stops a real node mid-flow and gets `CHAIN_UNAVAILABLE`; a forced internal exception gives `INTERNAL_ERROR`. Both are denied. | PASS | `docs/test-report.md` |
+| 12 | Claim codes and nonces | Claim codes: 12 characters from a 32-symbol alphabet (60 bits) from `secrets`, stored only as SHA-256, one use, 15-minute expiry. Nonces: 32 random bytes from `secrets`, one use, 5-minute expiry. Tests for single use, expiry and replay. | PASS | `docs/test-report.md` |
+
+How to re-run everything: `.\scripts\run-all-tests.ps1`. It regenerates `docs/test-report.md` and the evidence files.
+
+## 2. Limitations (honest)
+
+1. **Key loss means identity loss.** The holder key lives unencrypted in browser `localStorage`. Clearing browser data, losing the laptop or using another browser loses the identity and all credentials. There is no backup, seed phrase or recovery. The university would have to re-issue to a new DID.
+2. **A stolen holder key defeats holder binding.** Holder binding stops someone who only has a *copy of the credential file* (matrix T12, `HOLDER_MISMATCH`). Anyone who steals the *key* (malware, a shared computer, browser extension access to `localStorage`) can present as the student.
+3. **Phishing, malware and social engineering are not prevented.** A fake verifier page could still trick a student into presenting. A compromised PC can read the wallet. The system makes stolen data *files* less useful; it does not stop people being tricked.
+4. **The blockchain does not prove the claims are true.** It proves only that a *trusted issuer* signed the credential and has not revoked it. If Demo University issues a wrong credential, or its key is stolen, the verifier will accept it. The truth of the claims depends on the issuer's own processes.
+5. **No selective disclosure.** The verifier receives the whole signed credential, including claims it did not ask for. The backend only *displays and logs* the requested claims. A malicious verifier backend could keep everything. A production system would use selective-disclosure or zero-knowledge proof formats.
+6. **Issuer governance is a single admin key.** One owner key decides which issuers are trusted. If it is lost or stolen, trust management is lost or compromised. Real systems need multi-party governance, published policies and key rotation.
+7. **Public hashes can be correlated.** Credential hashes, issuer addresses and issue/revoke timestamps are public. Anyone who sees the same credential (and so can compute its hash) can link it to on-chain events and their timing. Hashes cannot be reversed into personal data, but they are linkable.
+8. **Scalability and cost.** Every issue and revoke is a blockchain transaction. On a public network this costs fees and takes time. A real deployment would batch revocations (e.g. status lists) and consider which chain to use.
+9. **The prototype backend is a centralized component.** One Flask app plays issuer, claim service and verifier, holds the issuer and admin keys, and decides access. If it is compromised, so is the demo. Real deployments separate these roles across organisations.
+10. **Simplified cryptographic format.** We use an EIP-191 signature over RFC 8785 canonical JSON, not a W3C Data Integrity or VC-JWT proof, and `did:ethr` strings without a DID resolver. Other VC software will not verify these credentials as-is.
+11. **Static API tokens and no TLS.** Admin and issuer pages are protected by static tokens over plain HTTP on `127.0.0.1`. That is acceptable for a single-PC demo only.
+12. **Local test chain only.** The keys used are Hardhat's publicly known test keys. They must never hold real funds or be used on any public network.

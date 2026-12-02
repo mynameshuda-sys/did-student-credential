@@ -39,3 +39,22 @@ This file records the project's technical decisions and the reason for each.
 | 2026-12-02 | Backend tests run against their own Hardhat node on a free port, with freshly generated random keys funded via `hardhat_setBalance` | Tests never touch the dev chain or `backend/.env`, and no key appears in test code. |
 | 2026-12-02 | web3.py pinned to 7.16.0 although 8.0.0 is current | Locked decision says web3.py v7. |
 | 2026-12-02 | Solidity compiler 0.8.28 (template default was 0.8.39) | Matches the `^0.8.28` pragma; any 0.8.x satisfies the locked decision. |
+| 2026-12-02 | Browser tests use npm `playwright-core` 1.65.2 driving the installed Google Chrome, instead of Python Playwright | The Python Playwright wheel (42 MB) download stalled at 0 bytes on this network, twice. `playwright-core` (npm) installed in seconds and needs no browser download. pytest still owns the test (chain, contract, Flask server) and calls `backend/tests/e2e_flow.mjs`. |
+| 2026-12-02 | Backend writes its log to `LOG_FILE` (default `backend/instance/app.log`, git-ignored folder) | `scripts/pii-scan.ts` must scan the backend log. Tests disable it with `LOG_FILE=""`. |
+| 2026-12-02 | `getIssuer` and the Activity page show organisation names from `IssuerRegistered` events | See Phase 2 choice 1. |
+
+## Bugs found and fixed while testing (Phase 7)
+
+No test was weakened to make it pass.
+
+| # | Found by | Bug | Fix |
+| --- | --- | --- | --- |
+| 1 | Code review while writing Phase 6 | A `NOT_ANCHORED` / `REVOKED` failure was attributed to the "issuer trusted" check in the per-check list, because that step was still marked current. The reason code was right, but the checklist shown to the user was wrong. | Split into `check_issuer_trusted` and `check_status`; each failure marks its own check. Test `test_trusted_issuer_but_never_anchored` asserts check 5 passes and check 6 fails. |
+| 2 | Writing the T7 tests | An empty presentation (`{}`) returned `SCHEMA_INVALID` instead of `MISSING_CREDENTIAL`, because the type check ran first. | Check for a missing credential before the envelope type. |
+| 3 | Browser test (zero-console-errors rule) | The Admin and Issuer pages called their token-protected APIs on page load before a token was entered, producing two 401 errors and a confusing "Missing or wrong token" message. | Skip loading until a token is entered and show a hint instead. |
+| 4 | Browser test | Every page triggered a 404 for `/favicon.ico`. | Inline empty icon (`<link rel="icon" href="data:,">`), allowed by the CSP `img-src 'self' data:`. |
+| 5 | Phase 4 commit review | Typechain-generated `types/` was committed. | Added to `.gitignore` and removed from the index. |
+
+## Observations (not changed)
+
+- In the `CHECK` audit entry for a credential whose signature fails, no hash prefix is stored, because the hash is only recorded after the signature check passes.

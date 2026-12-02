@@ -129,6 +129,7 @@ class ChainEnv(SimpleNamespace):
             "FLASK_SECRET_KEY": "test-secret",
             "DEPLOYMENT_FILE": str(self.deployment_file),
             "CHAIN_TIMEOUT_SECONDS": 3,
+            "LOG_FILE": "",
         }
         cfg.update(overrides)
         return cfg

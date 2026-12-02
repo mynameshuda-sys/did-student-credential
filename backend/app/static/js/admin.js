@@ -17,8 +17,12 @@
   });
 
   async function refresh() {
-    const { ok, data } = await App.api("/api/admin/issuers", { token: token(), tokenHeader: H });
     rows.replaceChildren();
+    if (!token()) {
+      empty.textContent = "Enter the admin API token above to load the issuer list.";
+      return;
+    }
+    const { ok, data } = await App.api("/api/admin/issuers", { token: token(), tokenHeader: H });
     if (!ok) {
       empty.textContent = data.message || "Could not load issuers.";
       return;

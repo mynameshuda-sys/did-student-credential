@@ -1,25 +1,84 @@
 # Decentralized Digital Identity: student credential prototype
 
-A small university prototype of a student ID that the student controls. A university (the issuer) digitally signs a student credential; the student (the holder) keeps it in a browser wallet and chooses when to show it; a service (the verifier) grants access only if the signature is genuine, the issuer is trusted, and the credential has not been revoked. A local blockchain stores only the list of trusted issuers and each credential's status. It never stores personal data. All data in this project is synthetic, and the system is a demonstration, not a production identity platform.
+A small university prototype of a student ID that the student controls. A university (the **issuer**) digitally signs a student credential. The student (the **holder**) keeps it in a browser wallet and chooses when to show it. A service (the **verifier**) grants access only if the signature is genuine, the issuer is trusted, and the credential has not been revoked. A local blockchain stores only the list of trusted issuers and each credential's status; it never stores personal data. All data in this project is synthetic, and the system is a demonstration, not a production identity platform.
+
+## What is in the box
+
+| Part | Technology | Where |
+| --- | --- | --- |
+| Smart contract: trusted-issuer registry + credential status | Solidity 0.8.28, OpenZeppelin 5 `Ownable`, Hardhat 3 | `contracts/IdentityRegistry.sol` |
+| Backend: issuer, wallet-claim and verifier APIs | Python, Flask, web3.py 7, eth-account, `jcs` (RFC 8785), SQLite | `backend/app/` |
+| Frontend: Admin, Issuer, Wallet, Verifier, Activity pages | Plain HTML/CSS/JS, vendored ethers 6 (no CDN) | `backend/app/templates/`, `backend/app/static/` |
+| Tests | Hardhat + Mocha (contract), pytest (backend, T1–T15 matrix), Playwright (browser) | `test/`, `backend/tests/` |
+| Docs | Research, design, test report, security, demo script, report drafts | `docs/` |
+
+## Prerequisites (Windows)
+
+| Tool | Version | Check |
+| --- | --- | --- |
+| Node.js | 22.13 or newer (LTS) | `node --version` |
+| Python | 3.11 or newer | `py --version` |
+| Git | any recent | `git --version` |
 
 ## Quick start (Windows PowerShell)
 
 Verified on Windows 11 with Node.js 24 and Python 3.13 (2026-12-02).
 
 ```powershell
-# One-time setup
+# One-time setup (from the repo root)
 npm install
 py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
-npx hardhat run scripts/new-dev-env.ts      # creates backend\.env with LOCAL test values (only if missing)
 
-# Window 1: local blockchain (chain ID 31337, http://127.0.0.1:8545)
-npx hardhat node
-
-# Window 2: check everything is ready, then run the smoke test
-.\scripts\check-env.ps1
-npx hardhat run scripts/smoke-tx.ts --network localhost
-.\.venv\Scripts\python.exe scripts\smoke_read.py <txHash printed above>
+# Start everything: creates backend\.env with LOCAL test values if missing, starts the chain
+# in a new window, deploys the contract, registers Demo University, starts Flask.
+.\scripts\dev-up.ps1
 ```
 
-If PowerShell says "running scripts is disabled", run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` and reopen PowerShell.
+Then open **http://127.0.0.1:5000**. The Admin and Issuer pages ask for `ADMIN_API_TOKEN` / `ISSUER_API_TOKEN`; open `backend\.env` yourself to copy them. Follow `docs/demo-script.md` for the 5-minute demo.
+
+- Restarting the chain wipes it. Just run `.\scripts\dev-up.ps1` again.
+- "running scripts is disabled": run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` and reopen PowerShell.
+- `.\scripts\check-env.ps1` checks Node, Python, packages, the chain and chain ID, and prints PASS/FAIL with hints.
+- `backend\.env` holds Hardhat's **publicly known** local test keys. Never use them on a real network, and never commit the file (it is git-ignored).
+
+## Running the tests
+
+```powershell
+.\scripts\run-all-tests.ps1            # everything; writes docs\test-report.md and docs\evidence\*
+.\scripts\run-all-tests.ps1 -SkipE2E   # without the browser test
+npx hardhat test                       # contract tests only
+.\.venv\Scripts\python.exe -m pytest backend\tests -v             # backend + matrix + browser
+.\.venv\Scripts\python.exe -m pytest backend\tests -m "not e2e"   # without the browser test
+```
+
+The browser test uses Playwright (`playwright-core`, installed by `npm install`) to drive your installed **Google Chrome**, so no browser download is needed. For the video recording it needs Playwright's small ffmpeg build once: `npx playwright-core install ffmpeg`. It saves screenshots to `docs\evidence\ui\` and a video of the run to `docs\evidence\demo-video\`. Backend tests start their own Hardhat node on a free port with fresh random keys; they never touch the dev chain or `backend\.env`.
+
+## Project layout
+
+```
+contracts/IdentityRegistry.sol     smart contract
+test/IdentityRegistry.test.ts      contract tests (25)
+scripts/                           deploy.ts, seed-demo.ts, pii-scan.ts, new-dev-env.ts, smoke-tx.ts,
+                                   dev-up.ps1, check-env.ps1, run-all-tests.ps1,
+                                   secret_scan.py, make_test_report.py, smoke_read.py
+backend/app/                       Flask app: config, chain, credentials, verification, db,
+                                   admin, issuer, wallet, verifier, activity; templates; static
+backend/tests/                     pytest: credentials, verification, T1-T15 matrix, browser e2e
+docs/                              research, comparison, glossary, scope, requirements,
+                                   architecture, data-model, contract-notes, security-and-limitations,
+                                   test-report, demo-script, slides-outline, qa-prep, DECISIONS,
+                                   evidence/, report/
+```
+
+## Known simplifications (disclosed)
+
+- EIP-191 signature over RFC 8785 canonical JSON instead of W3C Data Integrity or VC-JWT proofs.
+- No selective disclosure: the verifier receives the whole credential but shows and logs only the requested claims.
+- One Flask app plays issuer, wallet-claim service and verifier.
+- Static API tokens guard admin and issuer actions; plain HTTP on 127.0.0.1 only.
+- The wallet key is stored unencrypted in browser localStorage, with no recovery.
+- `did:ethr:0x7a69:<address>` identifiers without a DID resolver; the on-chain registry is the trust source.
+- Not protected: phishing, malware, social engineering, stolen private keys. The chain does not prove that claims are true.
+
+See `docs/security-and-limitations.md` for the full list and `docs/DECISIONS.md` for every design decision.

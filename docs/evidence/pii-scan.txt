@@ -1,0 +1,12 @@
+
+Seeded credential 0x3d96a391… (verification: granted, revoked in 0x6cd8b992…)
+Markers: "PIISCAN-12345", "PIISCAN Programme Zeta"
+
+PASS  Transaction inputs                               8 blocks, 7 transactions
+PASS  Event logs                                       6 logs
+PASS  Backend log (backend/instance/app.log)           36 lines
+PASS  audit_log table                                  10 rows
+PASS  offers table (server copy deleted on claim)      seeded credential
+PASS  Positive control (issuer name is on-chain)       2 hit(s) for "Demo University"
+
+PII SCAN PASSED: no marker value found on-chain, in event logs, in the backend log or in audit_log

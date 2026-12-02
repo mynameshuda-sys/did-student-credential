@@ -18,4 +18,20 @@ Citations [S#] refer to the Sources list in `docs/research-notes.md`. Rows marke
 
 Decentralized identity moves control and data storage from one organisation to the individual. This shrinks the "honeypot" a central database creates and lets people decide when to share. The price is responsibility: the person must protect their own keys, and if a key is lost there may be no help desk to restore it, so recovery and everyday usability are clearly worse than in centralized systems. Trust does not disappear either. It moves to the issuer and to whoever decides which issuers count as trusted, and a signature proves who issued a credential, not that its claims are true. For a university, a sensible reading is that decentralized credentials are attractive for *verification by third parties*, while issuance and recovery still need an institution standing behind them. *(our inference)*
 
-<!-- Phase 7 adds a section comparing the prototype with a conventional student-ID database. -->
+## Our prototype vs a conventional student-ID database
+
+*Based on what the prototype was tested to do (see `docs/test-report.md`). Statements about a conventional system describe a typical design and are our inference.*
+
+| Aspect | Conventional student-ID database | This prototype | Better or worse? |
+| --- | --- | --- | --- |
+| Where student data lives | In the university's database, queried by every service | In the student's wallet; the server deletes its copy on claim | **Better** for breach exposure |
+| What a library learns | Whatever the database API returns | Only the claims it requested are shown and logged (T1); but it *receives* the whole credential | **Better**, with a caveat |
+| Checking a credential | Library must call the university each time | Library checks the signature itself and reads status from the chain | **Better** for independence |
+| Revocation | Update a database row | On-chain status, checked on every verification (T4) | **Similar**; on-chain is public and tamper-evident |
+| Tampering / forgery | Prevented by database access control | Detected by signature + trusted-issuer registry (T2, T3) | **Similar** |
+| Stolen data file | A stolen password or database dump can be reused | A copied credential file fails without the holder key (T12) | **Better** |
+| Stolen key / phishing | Password reset, account lock | Not prevented; no recovery | **Worse** |
+| Lost device | Log in again elsewhere | Identity lost; must be re-issued | **Worse** |
+| Usability | Familiar log-in | Keys, DIDs, claim codes, consent screens | **Worse** |
+| Privacy of activity | The provider sees every check | Verification is between student and library; hashes and timing on-chain are public and linkable | **Mixed** |
+| Who is trusted | The university's IT | Issuer signatures + whoever controls the registry owner key | **Moved, not removed** |

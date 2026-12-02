@@ -8,8 +8,12 @@
   const val = (id) => document.getElementById(id).value.trim();
 
   async function refresh() {
-    const { ok, data } = await App.api("/api/issuer/credentials", { token: token(), tokenHeader: H });
     rows.replaceChildren();
+    if (!token()) {
+      empty.textContent = "Enter the issuer API token above to load issued credentials.";
+      return;
+    }
+    const { ok, data } = await App.api("/api/issuer/credentials", { token: token(), tokenHeader: H });
     if (!ok) {
       empty.textContent = data.message || "Could not load credentials.";
       return;

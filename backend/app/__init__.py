@@ -15,6 +15,23 @@ from .chain import Chain, ChainUnavailable
 from .common import MAX_JSON_BYTES, json_error
 from .config import load_config
 
+LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
+_log_files: set[str] = set()
+
+
+def _attach_log_file(path: str | None) -> None:
+    """Also write all log records (app + request lines) to a file, once per path."""
+    if not path or path in _log_files:
+        return
+    from pathlib import Path
+
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    handler = logging.FileHandler(path, encoding="utf-8")
+    handler.setFormatter(logging.Formatter(LOG_FORMAT))
+    logging.getLogger().addHandler(handler)
+    _log_files.add(path)
+
+
 CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
     "connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
@@ -34,8 +51,9 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.config["ADMIN_ADDRESS"] = Account.from_key(cfg["ADMIN_PRIVATE_KEY"]).address
     app.config["ISSUER_ADDRESS"] = Account.from_key(cfg["ISSUER_PRIVATE_KEY"]).address
 
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
     app.logger.setLevel(logging.INFO)
+    _attach_log_file(cfg.get("LOG_FILE"))
 
     db.init_db(cfg["DATABASE_PATH"])
     app.teardown_appcontext(db.close_db)

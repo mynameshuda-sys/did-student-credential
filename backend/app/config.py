@@ -38,6 +38,8 @@ def load_config(overrides: dict | None = None) -> dict:
     cfg["ABI_FILE"] = str(Path(__file__).resolve().parent / "contract_abi.json")
     cfg["ISSUER_NAME"] = os.environ.get("ISSUER_NAME", "Demo University")
     cfg["CHAIN_TIMEOUT_SECONDS"] = float(os.environ.get("CHAIN_TIMEOUT_SECONDS", "5"))
+    # Application log file (scanned by scripts/pii-scan.ts). Empty string disables it.
+    cfg["LOG_FILE"] = os.environ.get("LOG_FILE", "backend/instance/app.log")
     if overrides:
         cfg.update(overrides)
 
@@ -50,4 +52,6 @@ def load_config(overrides: dict | None = None) -> dict:
     cfg["CHAIN_ID"] = int(cfg["CHAIN_ID"])
     cfg["DATABASE_PATH"] = _resolve(cfg["DATABASE_PATH"])
     cfg["DEPLOYMENT_FILE"] = _resolve(cfg["DEPLOYMENT_FILE"])
+    if cfg["LOG_FILE"]:
+        cfg["LOG_FILE"] = _resolve(cfg["LOG_FILE"])
     return cfg

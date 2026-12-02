@@ -61,6 +61,9 @@ form.inline button { margin-top: 0; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
 @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } }
 
+#claim-boxes { justify-content: flex-start; gap: 22px; }
+#claim-boxes label { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0; font-weight: 500; color: var(--ink); font-size: 0.95rem; }
+#claim-boxes input { width: auto; margin: 0; }
 .did { background: #f1f3f7; padding: 6px 10px; border-radius: 6px; flex: 1; }
 .banner { border-radius: var(--radius); padding: 10px 14px; margin: 12px 0; }
 .banner.warn { background: var(--warn-bg); border: 1px solid var(--warn-line); }
