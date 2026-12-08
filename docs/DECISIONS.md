@@ -1,6 +1,7 @@
 # Decisions log
 
 This file records the project's technical decisions and the reason for each.
+To change a decision, add an entry under **Changes** with the date, what changed and why.
 
 ## Initial decisions (2026-12-02)
 
@@ -21,13 +22,19 @@ This file records the project's technical decisions and the reason for each.
 
 | Decision | Why |
 | --- | --- |
+| The guide `.docx` stays out of git (listed in `.gitignore`) | Agreed by the team. `PROJECT_GUIDE.md` is the tracked text copy. |
+| `.env.example` lives at the repo root; the real file is `backend/.env` | The example config sits at the root for visibility; real keys are read only by the backend. |
 
 ## Phase 2 design choices to review (2026-12-02)
 
+These are the five design choices most worth reviewing.
 
 | # | Choice | Why |
 | --- | --- | --- |
+| 1 | `getIssuer` returns `(registered, active, registeredAt)` but **not** the name. The name is only emitted in `IssuerRegistered`; the backend reads it from events. | A privacy test requires that no function other than `registerIssuer` takes **or returns** a string. |
 | 2 | The holder proof signs a small flat payload `{credentialHash, holder, nonce, requestId, type}` rather than the whole presentation. | For a flat object of ASCII strings, RFC 8785 equals key-sorted `JSON.stringify`, so the browser needs no extra canonicalization library, and the payload still binds the credential, the holder and the one-time nonce. |
+| 3 | Credential `id` is `urn:uuid:` + random v4 UUID (122 random bits) rather than a raw 128-bit value. | `urn:uuid` v4 is a standard identifier format. 122 random bits is still far beyond brute force, and the purpose (an unguessable hash) is met. |
+| 4 | Request checks (unknown/expired/replayed) and holder proof run **after** the chain checks, as step 7. A request is marked used only when the full presentation passes. | Cheap and on-chain checks run first. A failed attempt does not burn the student's request. |
 | 5 | Claim codes are stored only as SHA-256 hashes (Python `hashlib`), and the offer row is deleted on claim. | A copy of the database cannot be used to claim credentials. `hashlib` is an established standard-library implementation, not custom crypto. |
 
 ## Changes
@@ -43,6 +50,8 @@ This file records the project's technical decisions and the reason for each.
 | 2026-12-02 | Backend writes its log to `LOG_FILE` (default `backend/instance/app.log`, git-ignored folder) | `scripts/pii-scan.ts` must scan the backend log. Tests disable it with `LOG_FILE=""`. |
 | 2026-12-02 | `getIssuer` and the Activity page show organisation names from `IssuerRegistered` events | See Phase 2 choice 1. |
 
+| 2026-12-02 | **Public demo deployment** (hosted link): Docker container on Render with a private Hardhat chain + the app in `PUBLIC_DEMO` mode | The team wanted a link anyone can use and chose this option. It keeps the real system (real contract, real signatures) without a public network. |
+| 2026-12-02 | **Localhost-only rule relaxed for the hosted demo only**: in the container, waitress listens on `0.0.0.0:$PORT` behind Render's HTTPS proxy | Render requires binding to 0.0.0.0. Approved by the team. Local mode is unchanged (127.0.0.1). The chain inside the container still listens on 127.0.0.1 only. |
 | 2026-12-02 | Hosted demo uses fresh random keys generated at start-up (funded with `hardhat_setBalance` on the private chain), never Hardhat's public test keys | Keeps rule 4 in spirit; nothing to leak, and every restart is a clean demo. |
 | 2026-12-02 | Public demo mode: admin writes disabled; issuer actions open but scoped to a per-browser `X-Demo-Session` id (stored hashed); per-IP rate limits; public-data banner | Visitors can try every step without breaking the shared demo or seeing other visitors' credentials. Tested in `test_public_demo.py`. |
 | 2026-12-02 | `waitress` 3.0.2 added as the production WSGI server | Pure Python, runs on Windows and Linux, so the exact entry point could be tested locally. |
@@ -59,10 +68,11 @@ No test was weakened to make it pass.
 | 4 | Browser test | Every page triggered a 404 for `/favicon.ico`. | Inline empty icon (`<link rel="icon" href="data:,">`), allowed by the CSP `img-src 'self' data:`. |
 | 5 | Phase 4 commit review | Typechain-generated `types/` was committed. | Added to `.gitignore` and removed from the index. |
 
-| 6 | Project owner, using the Admin page | Pasting the admin token into the "Issuer address" box gave only a generic "must be an Ethereum address" error, and the page did not say that Demo University was already registered (so the step was unnecessary). | The Admin page now says "Nothing to do here" when Demo University is already trusted, offers a "Use Demo University's address" button, and recognises a token pasted into the address box with a specific message. Checked in Chrome. |
+| 6 | Manual testing of the Admin page | Pasting the admin token into the "Issuer address" box gave only a generic "must be an Ethereum address" error, and the page did not say that Demo University was already registered (so the step was unnecessary). | The Admin page now says "Nothing to do here" when Demo University is already trusted, offers a "Use Demo University's address" button, and recognises a token pasted into the address box with a specific message. Checked in Chrome. |
 
 | 7 | Making the report screenshots | When `dev-up.ps1 -NoFlask` redeployed the contract, it moved `app.db` aside while Flask was still running; Flask then opened an empty database with no tables and every issue request failed with INTERNAL_ERROR (failing closed, but unusable). | `db.get_db()` recreates the tables when the database file is missing. Regression test `test_database_file_moved_away_while_running_is_recreated`. |
 
 ## Observations (not changed)
 
+- The Werkzeug request log line for revocation contains the full credential hash, because the hash is part of the URL (`/api/issuer/credentials/<hash>/revoke`). A hash is not personal data, and the PII scan passes. The audit log and verifier logs keep only a 10-character prefix.
 - In the `CHECK` audit entry for a credential whose signature fails, no hash prefix is stored, because the hash is only recorded after the signature check passes.

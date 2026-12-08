@@ -27,6 +27,7 @@ The question the verifier answers: **"Is this person a currently enrolled studen
 
 ## What it deliberately does NOT do
 
+These are disclosed simplifications, stated in the final report.
 
 - **Signature format.** It uses an EIP-191 signature over canonical JSON (RFC 8785), not W3C Data Integrity or VC-JWT proofs. A production system would use a standard proof suite.
 - **No selective disclosure.** The verifier receives the whole signed credential. The backend discloses and logs only the claims it asked for.
@@ -40,3 +41,4 @@ The question the verifier answers: **"Is this person a currently enrolled studen
 
 ## Definition of done
 
+From PROJECT_GUIDE.md section 11.

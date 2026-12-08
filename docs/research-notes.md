@@ -98,6 +98,7 @@ These notes explain the ideas behind the project in plain language first, then g
 - A **verifiable presentation** is "a tamper-evident presentation of information" created by a holder; it can combine data from several credentials [S15, §2, §3.3].
 - The first `@context` entry must be `https://www.w3.org/ns/credentials/v2` [S15, §4.3]. `type` is required [S15, §4.5]. The `id` property is optional [S15, §4.4].
 - Other properties: `issuer`, `credentialSubject`, `validFrom`, `validUntil`, `credentialStatus`. The rules for these are **[unverified]**: we saw them only in a summary of §4.7–§4.10, not verbatim.
+- A conforming credential must be secured by at least one securing mechanism, such as Data Integrity proofs or JOSE/COSE [S15, §1.3, §3.2]. *Our prototype uses a simpler EIP-191 signature instead; this is a disclosed simplification (see `docs/scope.md`).*
 - **Important limit:** "Verifiability of a credential does not imply the truth of claims encoded therein" [S15, §1.1]. How verifiers decide which issuers to trust "is out of scope" for the specification [S15, §5.1].
 - **Privacy.** "Identifiers of any kind increase correlatability" [S15, §4.4]. **Selective disclosure** is "the ability of a holder to make fine-grained decisions about what information to share" [S15, §2]. Our prototype does not implement it.
 
@@ -112,6 +113,7 @@ These notes explain the ideas behind the project in plain language first, then g
 - "Wallet providers don't have custody of your funds" and "You are responsible for keeping your keys safe and secure" [S16].
 - Wallets often give a seed phrase to write down, and ethereum.org says "This is the only way you'll be able to recover your wallet" [S16]. It also warns that "transactions can't be reversed and wallets can't be easily recovered" [S16].
 
+*In our prototype* the wallet is a browser page that keeps the holder key and credentials in `localStorage`, unencrypted, with no recovery. This is a disclosed demo limitation (see `docs/scope.md`).
 
 ## 9. Access control on smart contracts
 

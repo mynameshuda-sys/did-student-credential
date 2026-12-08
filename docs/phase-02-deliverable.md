@@ -99,7 +99,7 @@ We built a working prototype with Admin, Issuer, Wallet, Verifier and Activity w
 | --- | --- | --- |
 | Smart contract tests (Hardhat + Mocha) | 25 | 0 |
 | Test matrix T1-T15 (17 cases) | 17 | 0 |
-| Other backend, public-mode and browser end-to-end tests | 93 | 0 |
+| Other backend, public-mode and browser end-to-end tests | 94 | 0 |
 | Personal-data scan of every block, transaction, event log, backend log and audit table | Pass | - |
 | Secret scan of the full git history and frontend files | Pass | - |
 

@@ -1,108 +1,221 @@
-# Decentralized Digital Identity: student credential prototype
+# Decentralized Digital Identity Management and Theft Prevention
 
-A small university prototype of a student ID that the student controls. A university (the **issuer**) digitally signs a student credential. The student (the **holder**) keeps it in a browser wallet and chooses when to show it. A service (the **verifier**) grants access only if the signature is genuine, the issuer is trusted, and the credential has not been revoked. A local blockchain stores only the list of trusted issuers and each credential's status; it never stores personal data. All data in this project is synthetic, and the system is a demonstration, not a production identity platform.
+**A blockchain-based student credential prototype**
 
-**Course deliverable (Phase 02: Project Development):** [docs/phase-02-deliverable.md](docs/phase-02-deliverable.md). It maps each requirement to its evidence. See also [docs/blockchain-design.md](docs/blockchain-design.md) (participants, permissions, network type, validation and consensus) and [docs/sample-transaction-flow.md](docs/sample-transaction-flow.md) (a real captured transaction flow).
+Repository: https://github.com/mynameshuda-sys/did-student-credential
 
-## What is in the box
+## About the project
 
-| Part | Technology | Where |
+Identity data stored in central databases is a prime target for theft: one breach can expose millions of people. This project explores **decentralized identity** as an alternative, using a university scenario:
+
+- **Demo University (issuer)** creates a student credential and digitally signs it.
+- **The student (holder)** keeps it in a browser wallet that only the student controls, and shares it only after giving consent.
+- **Demo Library (verifier)** checks the credential before granting access. It checks that the signature is genuine, that the university is on the trusted list and that the credential has not been revoked.
+- **A smart contract on a blockchain** keeps the list of trusted universities and the status (active or revoked) of each credential's fingerprint (hash). **No personal data is ever stored on the blockchain.**
+
+All people and data in the project are synthetic. It is a university prototype, not a production identity system.
+
+![System architecture](screenshots/architecture.png)
+
+## Objectives
+
+1. Let a trusted university be registered on-chain and issue digitally signed student credentials.
+2. Let the student hold the credential in a personal wallet and present it only with explicit consent.
+3. Let a verifier check the signature, the issuer's trust and the revocation status, and grant access only if every check passes.
+4. Keep all personal data off the blockchain and block unauthorized contract actions.
+5. Test the system against valid and attack cases and report its limitations honestly.
+
+## Features
+
+- **Trusted-issuer registry.** Only the contract owner (admin) can add or deactivate universities.
+- **Credential issuance.**
+  - The credential is JSON shaped like a W3C Verifiable Credential.
+  - It is converted to canonical JSON (RFC 8785), hashed with keccak-256 and signed (EIP-191).
+  - Only the hash is recorded on-chain.
+- **One-time claim code.** The student collects the credential once, and the server then deletes its copy.
+- **Student wallet.** It creates the student's own key and DID (`did:ethr:0x7a69:<address>`) in the browser and stores credentials locally.
+- **Consent screen.** The wallet shows exactly which claims will be shared before anything is sent.
+- **Holder binding.** The wallet signs the verifier's one-time nonce, so a copied credential file or a replayed presentation is rejected.
+- **Verification in 7 ordered checks:**
+  - format;
+  - required fields;
+  - validity dates;
+  - issuer signature;
+  - issuer trusted on-chain;
+  - credential active on-chain;
+  - holder proof with a one-time request.
+
+  Each failure gives a clear reason code. **Any error denies access** (fail closed).
+- **Revocation on-chain.** Only the issuing university, or the owner, can revoke a credential.
+- **Data minimisation.** The verifier shows and logs only the claims it asked for; the audit log keeps only a short hash prefix.
+- **Credential-only check** for pasted credentials (detects tampering), clearly marked as *not* an access decision.
+- **Activity page** listing every on-chain event, with addresses and hashes only.
+- **Security:**
+  - API tokens on admin and issuer actions;
+  - strict Content-Security-Policy, with no inline or CDN scripts;
+  - all values rendered as text;
+  - the server runs on 127.0.0.1 only;
+  - keys are kept out of git.
+
+## How it works
+
+![Workflow](screenshots/workflow.png)
+
+1. The admin registers Demo University on the blockchain.
+2. The student's wallet creates its own key and DID.
+3. The university signs a credential for that DID and records its hash on-chain as **Active**.
+4. The student claims it with a one-time code.
+5. The library creates a request (which claims it needs, plus a one-time nonce).
+6. The student reviews the consent screen and clicks **Share**; the wallet signs the nonce.
+7. The library runs the 7 checks and shows **ACCESS GRANTED** or **ACCESS DENIED** with the reason.
+8. If the university revokes the credential, every later check returns **REVOKED**.
+
+## Technologies used
+
+| Layer | Technologies |
+| --- | --- |
+| Blockchain | Hardhat 3 local EVM node (chain ID 31337), Solidity 0.8.28, OpenZeppelin Contracts 5.6 (`Ownable`) |
+| Backend | Python 3.11+, Flask 3.1, web3.py 7.16, eth-account 0.14 (EIP-191 signatures), jcs 0.3 (RFC 8785), SQLite |
+| Frontend | HTML, CSS, JavaScript, ethers.js 6.17 (bundled locally, no CDN) |
+| Testing | Mocha + Chai (contract), pytest (backend and attack test matrix), Playwright with Google Chrome (browser end-to-end) |
+| Standards | W3C Verifiable Credentials 2.0 (data shape), W3C DID syntax, RFC 8785, EIP-191 |
+
+## Requirements and dependencies
+
+**Install first:**
+
+| Tool | Version | Check with |
 | --- | --- | --- |
-| Smart contract: trusted-issuer registry + credential status | Solidity 0.8.28, OpenZeppelin 5 `Ownable`, Hardhat 3 | `contracts/IdentityRegistry.sol` |
-| Backend: issuer, wallet-claim and verifier APIs | Python, Flask, web3.py 7, eth-account, `jcs` (RFC 8785), SQLite | `backend/app/` |
-| Frontend: Admin, Issuer, Wallet, Verifier, Activity pages | Plain HTML/CSS/JS, vendored ethers 6 (no CDN) | `backend/app/templates/`, `backend/app/static/` |
-| Tests | Hardhat + Mocha (contract), pytest (backend, T1–T15 matrix), Playwright (browser) | `test/`, `backend/tests/` |
-| Docs | Research, design, test report, security, demo script, report drafts | `docs/` |
-
-## Prerequisites (Windows)
-
-| Tool | Version | Check |
-| --- | --- | --- |
-| Node.js | 22.13 or newer (LTS) | `node --version` |
+| Node.js | 22.13 or newer | `node --version` |
 | Python | 3.11 or newer | `py --version` |
-| Git | any recent | `git --version` |
+| Git | any recent version | `git --version` |
+| Google Chrome | any recent version (only for the browser test) | — |
 
-## Quick start (Windows PowerShell)
+**Node packages** (`package.json`, installed by `npm install`): `hardhat`, `@nomicfoundation/hardhat-toolbox-mocha-ethers`, `@openzeppelin/contracts`, `ethers`, `chai`, `mocha`, `typescript`, `playwright-core`.
 
-Verified on Windows 11 with Node.js 24 and Python 3.13 (2026-12-02).
+**Python packages** (`backend/requirements.txt`, installed with pip): `flask`, `web3`, `eth-account`, `jcs`, `python-dotenv`, `pytest`, `requests`, `waitress`.
+
+## Installation
+
+Run in **Windows PowerShell** from the project folder:
 
 ```powershell
-# One-time setup (from the repo root)
+git clone https://github.com/mynameshuda-sys/did-student-credential.git
+cd did-student-credential
 npm install
 py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+```
 
-# Start everything: creates backend\.env with LOCAL test values if missing, starts the chain
-# in a new window, deploys the contract, registers Demo University, starts Flask.
+If PowerShell says "running scripts is disabled", run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once and reopen PowerShell.
+
+## Running the project
+
+```powershell
 .\scripts\dev-up.ps1
 ```
 
-Then open **http://127.0.0.1:5000**. The Admin and Issuer pages ask for `ADMIN_API_TOKEN` / `ISSUER_API_TOKEN`; open `backend\.env` yourself to copy them. Follow `docs/demo-script.md` for the 5-minute demo.
+This one command does five things:
+1. Creates `backend\.env` with local test values (first run only).
+2. Starts the local blockchain in a new window.
+3. Deploys the smart contract.
+4. Registers Demo University.
+5. Starts the web app.
 
-A 1-minute narrated demo video is in `docs/evidence/demo-1min/demo-1-minute.webm`. To record a new one against the running stack: `node scripts/record-demo.mjs`.
+Then open **http://127.0.0.1:5000**.
 
-To watch the whole demo play itself in Chrome against the running stack (it saves screenshots and a video to `docs\evidence\live-demo\`):
+**Using the app:**
+1. Open `backend\.env` and copy `ADMIN_API_TOKEN` and `ISSUER_API_TOKEN`. The Admin and Issuer pages ask for them.
+2. **Wallet:** copy your DID.
+3. **Issuer:** paste the token and the DID, then click *Sign, anchor and create claim code*.
+4. **Wallet:** enter the claim code and click *Claim*.
+5. **Verifier:** click *Create request* and copy the request ID.
+6. **Wallet:** paste the request ID, click *Load request*, check the consent screen and click *Share*.
+7. **Verifier:** shows **ACCESS GRANTED**.
+8. **Issuer:** click *Revoke*, then repeat steps 5–6. The Verifier now shows **ACCESS DENIED – REVOKED**.
 
-```powershell
-.\.venv\Scripts\python.exe scripts\run_demo.py --slow-mo 600
-```
+To stop, close the blockchain window and press Ctrl+C in PowerShell. Restarting gives a fresh, empty blockchain.
 
-- Restarting the chain wipes it. Just run `.\scripts\dev-up.ps1` again.
-- "running scripts is disabled": run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` and reopen PowerShell.
-- `.\scripts\check-env.ps1` checks Node, Python, packages, the chain and chain ID, and prints PASS/FAIL with hints.
-- `backend\.env` holds Hardhat's **publicly known** local test keys. Never use them on a real network, and never commit the file (it is git-ignored).
-
-## Public demo link (hosted)
-
-
-
-The app can be deployed as a public demo that anyone can try from a link. A free Render web service runs a Docker container with a **private** test chain and the app in public demo mode: no tokens, admin changes off, each visitor sees only their own credentials, rate limits, and a fresh demo after every restart. Step-by-step guide: [docs/deploy.md](docs/deploy.md). Files: `Dockerfile`, `render.yaml`, `scripts/serve_public.py`.
-
-Try public mode on your own PC (kept on 127.0.0.1, chain on port 8547 so it doesn't clash with `dev-up`):
-
-```powershell
-$env:HOST = '127.0.0.1'; $env:CHAIN_PORT = '8547'; .\.venv\Scripts\python.exe scripts\serve_public.py
-```
-
-Then open http://127.0.0.1:10000.
+`backend\.env` contains Hardhat's publicly known **test** keys for the local chain only. It is git-ignored and must never be used on a real network.
 
 ## Running the tests
 
 ```powershell
-.\scripts\run-all-tests.ps1            # everything; writes docs\test-report.md and docs\evidence\*
-.\scripts\run-all-tests.ps1 -SkipE2E   # without the browser test
-npx hardhat test                       # contract tests only
-.\.venv\Scripts\python.exe -m pytest backend\tests -v             # backend + matrix + browser
-.\.venv\Scripts\python.exe -m pytest backend\tests -m "not e2e"   # without the browser test
+.\scripts\run-all-tests.ps1                                       # all tests + privacy and secret scans; writes docs\test-report.md
+npx hardhat test                                                   # smart contract tests
+.\.venv\Scripts\python.exe -m pytest backend\tests -m "not e2e"    # backend tests without the browser test
 ```
 
-The browser test uses Playwright (`playwright-core`, installed by `npm install`) to drive your installed **Google Chrome**, so no browser download is needed. For the video recording it needs Playwright's small ffmpeg build once: `npx playwright-core install ffmpeg`. It saves screenshots to `docs\evidence\ui\` and a video of the run to `docs\evidence\demo-video\`. Backend tests start their own Hardhat node on a free port with fresh random keys; they never touch the dev chain or `backend\.env`.
+**Latest results:**
+- 25 smart contract tests passed.
+- 17 attack test-matrix cases (T1–T15) passed.
+- 94 other backend and browser tests passed.
+- The personal-data scan found no personal data on-chain or in logs.
+- The secret scan found no keys in git.
 
-## Project layout
+Full table: [docs/test-report.md](docs/test-report.md).
+
+| Test | Expected result |
+| --- | --- |
+| T1 Valid credential | Access granted |
+| T2 Credential changed after signing | BAD_SIGNATURE |
+| T3 Unregistered issuer key | UNTRUSTED_ISSUER |
+| T4 Revoked credential | REVOKED |
+| T5 / T6 Unauthorized revoke / register | Transaction reverts |
+| T7 Missing or incomplete presentation | MISSING_CREDENTIAL / SCHEMA_INVALID |
+| T8 Personal data on-chain or in logs | None found |
+| T9 Expired credential | EXPIRED |
+| T10 Issuer deactivated | UNTRUSTED_ISSUER |
+| T11 Replayed presentation | REQUEST_REPLAYED |
+| T12 Different holder key | HOLDER_MISMATCH |
+| T13 Never recorded on-chain | NOT_ANCHORED |
+| T14 Malformed or oversized input | MALFORMED |
+| T15 Blockchain stopped | CHAIN_UNAVAILABLE (access denied) |
+
+## Screenshots
+
+All screenshots are in the [`screenshots/`](screenshots) folder.
+
+| | |
+| --- | --- |
+| ![Admin: trusted issuer](screenshots/02-admin-trusted-issuer.png) Admin: Demo University is a trusted issuer | ![Issuer: claim code](screenshots/04-issuer-sign-and-anchor.png) Issuer: credential signed and anchored, claim code shown |
+| ![Wallet: credential](screenshots/05-wallet-credential-claimed.png) Wallet: credential claimed | ![Wallet: consent](screenshots/07-wallet-consent.png) Wallet: consent screen before sharing |
+| ![Access granted](screenshots/08-access-granted.png) Verifier: ACCESS GRANTED | ![Access denied](screenshots/10-access-denied-revoked.png) Verifier: ACCESS DENIED after revocation |
+| ![Tampered credential](screenshots/11-tampered-bad-signature.png) Tampered credential rejected (BAD_SIGNATURE) | ![On-chain activity](screenshots/12-activity-onchain.png) On-chain activity: hashes and addresses only |
+
+## Project structure
 
 ```
-contracts/IdentityRegistry.sol     smart contract
-test/IdentityRegistry.test.ts      contract tests (25)
-scripts/                           deploy.ts, seed-demo.ts, pii-scan.ts, new-dev-env.ts, smoke-tx.ts,
-                                   dev-up.ps1, check-env.ps1, run-all-tests.ps1,
-                                   secret_scan.py, make_test_report.py, smoke_read.py
-backend/app/                       Flask app: config, chain, credentials, verification, db,
-                                   admin, issuer, wallet, verifier, activity; templates; static
-backend/tests/                     pytest: credentials, verification, T1-T15 matrix, browser e2e
-docs/                              research, comparison, glossary, scope, requirements,
-                                   architecture, data-model, contract-notes, security-and-limitations,
-                                   test-report, demo-script, slides-outline, qa-prep, DECISIONS,
-                                   evidence/, report/
+contracts/IdentityRegistry.sol    smart contract (trusted issuers + credential status)
+test/                             smart contract tests
+scripts/                          deploy, seed and start-up scripts, privacy and secret scans, test report
+backend/app/                      Flask backend: credentials, verification, blockchain access, API, web pages
+backend/tests/                    backend, attack-matrix and browser tests
+compact-version/                  the same application in a shorter form (one backend file, one-page UI)
+screenshots/                      screenshots of the working project
+docs/                             research, design, data model, test report, security analysis, final reports
 ```
 
-## Known simplifications (disclosed)
+`compact-version/` contains the same features in about 1,400 lines, with its own README and `run.ps1`.
 
-- EIP-191 signature over RFC 8785 canonical JSON instead of W3C Data Integrity or VC-JWT proofs.
-- No selective disclosure: the verifier receives the whole credential but shows and logs only the requested claims.
-- One Flask app plays issuer, wallet-claim service and verifier.
-- Static API tokens guard admin and issuer actions; plain HTTP on 127.0.0.1 only.
-- The wallet key is stored unencrypted in browser localStorage, with no recovery.
-- `did:ethr:0x7a69:<address>` identifiers without a DID resolver; the on-chain registry is the trust source.
-- Not protected: phishing, malware, social engineering, stolen private keys. The chain does not prove that claims are true.
+## Public demo link (hosted)
 
-See `docs/security-and-limitations.md` for the full list and `docs/DECISIONS.md` for every design decision.
+The app can also be deployed as a public demo that anyone can try from a link. A free Render web service runs a Docker container with a **private** test chain and the app in public demo mode:
+- No tokens are needed.
+- Admin changes are turned off.
+- Each visitor sees only their own credentials.
+- Requests are rate-limited.
+- Every restart gives a fresh demo.
+
+Guide: [docs/deploy.md](docs/deploy.md). Files: `Dockerfile`, `render.yaml`, `scripts/serve_public.py`.
+
+## Limitations
+
+- The signature format is EIP-191 over canonical JSON, not a W3C Data Integrity or VC-JWT proof.
+- No selective disclosure: the verifier receives the whole credential, though it shows and logs only the requested claims.
+- One server plays the issuer, claim-service and verifier roles; static API tokens protect admin and issuer actions.
+- The wallet key is stored unencrypted in the browser, and there is no key recovery.
+- The prototype uses a single local blockchain node, so there is no multi-party consensus.
+- Phishing, malware and stolen keys are not prevented. The blockchain proves who signed a credential and whether it was revoked, not that its claims are true.
+
+Full analysis: [docs/security-and-limitations.md](docs/security-and-limitations.md).

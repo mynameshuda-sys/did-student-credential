@@ -1,5 +1,3 @@
-> Only change: the numbering of the final-report structure (section 9 of the guide) was 9-19 in the .docx because the list numbering continued from an earlier list; it is shown here as 1-11.
-
 BLOCKCHAIN TECHNOLOGY PROJECT  |  DEVELOPMENT GUIDE
 
 **COMPLETE PROJECT**
