@@ -22,3 +22,6 @@ types/
 
 # Fallback recording folders when the usual one is locked by a video player
 docs/evidence/demo-video-*/
+
+# Packaged source for submission (rebuild from submission/)
+did-student-credential-source.zip

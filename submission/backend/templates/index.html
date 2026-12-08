@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student ID demo</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <a href="#home"><b>Student ID demo</b></a>
+  <nav><a href="#admin">Admin</a><a href="#issuer">Issuer</a><a href="#wallet">Wallet</a><a href="#verifier">Verifier</a><a href="#activity">Activity</a></nav>
+</header>
+<p class="note">Prototype on a local test chain. All people and data are synthetic.</p>
+<main>
+  <section id="view-home" class="view">
+    <h1>A student ID the student controls</h1>
+    <p>Demo University signs a credential, the student keeps it in a wallet, and Demo Library checks it. The blockchain stores only trusted issuers and credential status, never personal data.</p>
+    <div class="panel"><h2>System status</h2><dl id="health"></dl></div>
+  </section>
+
+  <section id="view-admin" class="view" hidden>
+    <h1>Admin: trusted issuers</h1>
+    <div class="panel"><label for="admin-token">Admin API token (ADMIN_API_TOKEN in backend/.env)</label><input id="admin-token" type="password"></div>
+    <div class="panel">
+      <h2>Register an issuer</h2>
+      <p id="already" class="info" hidden>Nothing to do: Demo University is already registered and trusted.</p>
+      <label for="issuer-address">Issuer address (0x + 40 characters, not the token)</label><input id="issuer-address">
+      <label for="issuer-name">Organisation name</label><input id="issuer-name" value="Demo University">
+      <button id="register-btn">Register issuer</button>
+      <div id="admin-out" class="result" hidden></div>
+    </div>
+    <div class="panel"><h2>Issuers on-chain</h2><table><tbody id="issuer-rows"></tbody></table></div>
+  </section>
+
+  <section id="view-issuer" class="view" hidden>
+    <h1>Issuer: Demo University</h1>
+    <div class="panel"><label for="issuer-token">Issuer API token (ISSUER_API_TOKEN in backend/.env)</label><input id="issuer-token" type="password"></div>
+    <div class="panel">
+      <h2>Issue a credential</h2>
+      <label for="holder-did">Student's wallet DID</label><input id="holder-did" placeholder="did:ethr:0x7a69:0x...">
+      <label for="student-id">Student ID (synthetic)</label><input id="student-id" value="DEMO-0001">
+      <label for="programme">Programme</label><input id="programme" value="BSc Computer Science">
+      <label for="status">Enrolment status</label>
+      <select id="status"><option>enrolled</option><option>graduated</option><option>suspended</option><option>withdrawn</option></select>
+      <label for="valid-days">Valid for (days)</label><input id="valid-days" type="number" value="365">
+      <label for="label">Internal label (no personal data)</label><input id="label" value="Demo cohort A">
+      <button id="issue-btn">Sign, anchor and create claim code</button>
+      <div id="issue-out" class="result" hidden></div>
+    </div>
+    <div class="panel"><h2>Issued credentials</h2><table><tbody id="cred-rows"></tbody></table></div>
+  </section>
+
+  <section id="view-wallet" class="view" hidden>
+    <h1>Student wallet</h1>
+    <p class="warn">Demo only: your key is stored unencrypted in this browser. Clearing browser data deletes your identity, with no recovery.</p>
+    <div class="panel"><h2>My identity (DID)</h2><code id="my-did"></code> <button id="copy-did" class="secondary">Copy DID</button></div>
+    <div class="panel">
+      <h2>Claim a credential</h2>
+      <input id="claim-code" placeholder="claim code, e.g. ABCD-EFGH-JKLM"><button id="claim-btn">Claim</button>
+      <div id="claim-out" class="result" hidden></div>
+    </div>
+    <div class="panel"><h2>My credentials</h2><div id="cred-list"></div></div>
+    <div class="panel">
+      <h2>Present to a verifier</h2>
+      <input id="request-id" placeholder="request ID from the verifier, e.g. req_..."><button id="load-btn">Load request</button>
+      <div id="consent" class="consent" hidden>
+        <p><b id="consent-verifier"></b> is asking you to prove:</p>
+        <table><tbody id="consent-claims"></tbody></table>
+        <p class="small">This prototype sends your whole signed credential; the verifier shows and records only the claims above.</p>
+        <button id="share-btn">Share</button> <button id="cancel-btn" class="secondary">Cancel</button>
+      </div>
+      <div id="present-out" class="result" hidden></div>
+    </div>
+    <div class="panel"><button id="delete-wallet" class="danger">Delete wallet (no recovery)</button></div>
+  </section>
+
+  <section id="view-verifier" class="view" hidden>
+    <h1>Verifier: Demo Library</h1>
+    <div class="panel">
+      <h2>1. Create a request</h2>
+      <label for="verifier-name">Verifier name</label><input id="verifier-name" value="Demo Library">
+      <div id="claim-boxes">
+        <label><input type="checkbox" value="enrollmentStatus" checked> Enrolment status</label>
+        <label><input type="checkbox" value="institution" checked> Institution</label>
+        <label><input type="checkbox" value="studentId"> Student ID</label>
+        <label><input type="checkbox" value="programme"> Programme</label>
+      </div>
+      <button id="request-btn">Create request</button>
+      <div id="request-out" class="result" hidden></div>
+    </div>
+    <div class="panel"><h2>2. Access decision</h2><div id="decision" class="result" hidden></div></div>
+    <div class="panel">
+      <h2>Credential check only (not an access decision)</h2>
+      <textarea id="paste" placeholder="Paste a credential (JSON)"></textarea>
+      <button id="check-btn" class="secondary">Check credential</button>
+      <div id="check-out" class="result" hidden></div>
+    </div>
+  </section>
+
+  <section id="view-activity" class="view" hidden>
+    <h1>On-chain activity</h1>
+    <p>Everything the blockchain knows: addresses, hashes and organisation names. No personal data.</p>
+    <div class="panel"><table><tbody id="event-rows"></tbody></table></div>
+  </section>
+</main>
+<script src="{{ url_for('static', filename='ethers.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
